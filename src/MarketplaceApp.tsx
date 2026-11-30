@@ -9,7 +9,7 @@ type Offer = { id:string; unit_price:number; currency:string; available_quantity
 type Order = { id:string; order_number:number; status:string; payment_status:string; total:number; currency:string; created_at:string; buyer:any; seller:any; items?:any[] }
 const money = (v:number,c='RWF') => new Intl.NumberFormat('en-RW',{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))
 const roles = ['admin','pharmacist','procurement','inventory','finance','sales','viewer']
-const statusLabel = (s:string) => s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
+const statusLabel = (s:string) => s.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())
 
 export default function MarketplaceApp(){
  const db = supabase!
