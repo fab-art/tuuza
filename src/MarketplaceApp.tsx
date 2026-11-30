@@ -1,0 +1,171 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from './lib/supabase'
+import { Search, Store, Package, ClipboardList, Users, ShieldCheck, Megaphone, Plus, LogOut, Building2, CheckCircle2, Clock3, AlertTriangle, RefreshCw, ShoppingCart, Truck, CreditCard, Menu, X } from 'lucide-react'
+import medicineSeed from './data/medicines.json'
+
+type Org = { id:string; name:string; organization_type:'pharmacy'|'wholesaler'; verification_status:string }
+type Membership = { id:string; role:string; organizations:Org }
+type Offer = { id:string; unit_price:number; currency:string; available_quantity:number; minimum_order_quantity:number; availability_status:string; updated_at:string; medicine:any; wholesaler:any }
+type Order = { id:string; order_number:number; status:string; payment_status:string; total:number; currency:string; created_at:string; buyer:any; seller:any; items?:any[] }
+const money = (v:number,c='RWF') => new Intl.NumberFormat('en-RW',{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))
+const roles = ['admin','pharmacist','procurement','inventory','finance','sales','viewer']
+const statusLabel = (s:string) => s.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase())
+
+export default function MarketplaceApp(){
+ const db = supabase!
+ const [session,setSession] = useState<any>(null)
+ const [memberships,setMemberships] = useState<Membership[]>([])
+ const [orgId,setOrgId] = useState('')
+ const [tab,setTab] = useState('Overview')
+ const [busy,setBusy] = useState(false)
+ const [message,setMessage] = useState('')
+ const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
+ const [email,setEmail] = useState('')
+ const [password,setPassword] = useState('')
+ const [fullName,setFullName] = useState('')
+ const [orgName,setOrgName] = useState('')
+ const [orgType,setOrgType] = useState<'pharmacy'|'wholesaler'>('pharmacy')
+ const [registrationNo,setRegistrationNo] = useState('')
+ const [businessEmail,setBusinessEmail] = useState('')
+ const [phone,setPhone] = useState('')
+ const [district,setDistrict] = useState('Kigali')
+ const [address,setAddress] = useState('')
+ const [offers,setOffers] = useState<Offer[]>([])
+ const [orders,setOrders] = useState<Order[]>([])
+ const [medicines,setMedicines] = useState<any[]>([])
+ const [query,setQuery] = useState('')
+ const [offerMedicine,setOfferMedicine] = useState('')
+ const [offerPrice,setOfferPrice] = useState('')
+ const [offerQty,setOfferQty] = useState('10')
+ const [offerMin,setOfferMin] = useState('1')
+ const [staffEmail,setStaffEmail] = useState('')
+ const [staffRole,setStaffRole] = useState('procurement')
+ const [premisesLicense,setPremisesLicense] = useState('')
+ const [pharmacistName,setPharmacistName] = useState('')
+ const [pharmacistLicense,setPharmacistLicense] = useState('')
+ const [announcementTitle,setAnnouncementTitle] = useState('')
+ const [announcementBody,setAnnouncementBody] = useState('')
+ const [announcements,setAnnouncements] = useState<any[]>([])
+ const [members,setMembers] = useState<any[]>([])
+ const [mobileNav,setMobileNav] = useState(false)
+
+ const notify = (s:string) => { setMessage(s); window.setTimeout(()=>setMessage(''),5000) }
+ const activeMembership = memberships.find(m=>m.organizations?.id===orgId) || memberships[0]
+ const activeOrg = activeMembership?.organizations
+ const isPharmacy = activeOrg?.organization_type==='pharmacy'
+ const canManage = ['owner','admin'].includes(activeMembership?.role||'')
+ const canBuy = isPharmacy && activeOrg?.verification_status==='verified' && ['owner','admin','procurement'].includes(activeMembership?.role||'')
+ const canSell = activeOrg?.organization_type==='wholesaler' && ['owner','admin','sales','inventory'].includes(activeMembership?.role||'')
+
+ const loadWorkspace = useCallback(async(userId:string)=>{
+   const {data,error} = await db.from('organization_members').select('id,role,organizations(id,name,organization_type,verification_status)').eq('user_id',userId).eq('active',true)
+   if(error){notify(error.message);return}
+   const list=(data||[]).map((x:any)=>({...x,organizations:Array.isArray(x.organizations)?x.organizations[0]:x.organizations})).filter((x:any)=>x.organizations)
+   setMemberships(list)
+   setOrgId(current=>list.some((x:any)=>x.organizations.id===current)?current:(list[0]?.organizations.id||''))
+ },[db])
+
+ const refresh = useCallback(async()=>{
+   if(!session?.user?.id||!orgId)return
+   const [o,m,ord,ann,mem] = await Promise.all([
+     db.from('supplier_offers').select('id,unit_price,currency,available_quantity,minimum_order_quantity,availability_status,updated_at,medicine:medicines(id,generic_name,brand_name,strength,dosage_form,pack_description),wholesaler:organizations!supplier_offers_wholesaler_organization_id_fkey(id,name,district)').order('updated_at',{ascending:false}).limit(200),
+     db.from('medicines').select('id,generic_name,brand_name,strength,dosage_form,pack_description,manufacturer,registration_status').order('generic_name').limit(500),
+     db.from('procurement_orders').select('id,order_number,status,payment_status,total,currency,created_at,buyer:organizations!procurement_orders_buyer_organization_id_fkey(id,name),seller:organizations!procurement_orders_seller_organization_id_fkey(id,name)').or('buyer_organization_id.eq.'+orgId+',seller_organization_id.eq.'+orgId).order('created_at',{ascending:false}).limit(100),
+     db.from('product_announcements').select('id,title,body,status,starts_at,ends_at,wholesaler:organizations!product_announcements_wholesaler_organization_id_fkey(name),medicine:medicines(brand_name,generic_name)').eq('status','published').order('created_at',{ascending:false}).limit(30),
+     db.from('organization_members').select('id,user_id,role,active,profiles(full_name)').eq('organization_id',orgId).order('created_at')
+   ])
+   if(o.error) notify(o.error.message)
+   setOffers((o.data||[]) as any);setMedicines(m.data||[]);setOrders((ord.data||[]) as any);setAnnouncements(ann.data||[]);setMembers(mem.data||[])
+ },[db,session?.user?.id,orgId])
+
+ useEffect(()=>{
+   db.auth.getSession().then(({data})=>setSession(data.session))
+   const {data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>setSession(s))
+   return ()=>subscription.unsubscribe()
+ },[db])
+ useEffect(()=>{if(session?.user?.id)loadWorkspace(session.user.id);else{setMemberships([]);setOrgId('')}},[session?.user?.id,loadWorkspace])
+ useEffect(()=>{if(orgId)refresh()},[orgId,refresh])
+
+ const signIn = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {error}=await db.auth.signInWithPassword({email,password});setBusy(false);if(error)notify(error.message)}
+ const signUp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});setBusy(false);if(error)notify(error.message);else if(!data.session)notify('Account created. Check your email to confirm, then sign in.');else notify('Welcome to Tuuza. Create or join a business workspace.')}
+ const createOrg = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {data,error}=await db.rpc('create_organization',{p_name:orgName,p_legal_name:orgName,p_type:orgType,p_registration_number:registrationNo,p_business_email:businessEmail||email,p_business_phone:phone,p_address:address,p_district:district});setBusy(false);if(error)notify(error.message);else{await loadWorkspace(session.user.id);setOrgId(data);notify('Business workspace created. Submit verification when ready.')}}
+ const signOut = async()=>{await db.auth.signOut();setTab('Overview')}
+ const seedCatalogue = async()=>{
+   if(!canManage){notify('Only an organization owner or admin can load the shared reference catalogue.');return}
+   setBusy(true)
+   const source=medicineSeed as any[]
+   let done=0
+   try{
+     for(let i=0;i<source.length;i+=200){
+       const rows=source.slice(i,i+200).map((p:any,j:number)=>({source_record_id:String(p.sourceRow??(i+j+1)),generic_name:String(p.genericName||p.generic_name||'').trim()||'Unspecified medicine',brand_name:p.brandName||p.brand_name||null,strength:p.strength||null,dosage_form:p.dosageForm||p.dosage_form||null,pack_description:p.packSize||p.pack_size||null,manufacturer:p.manufacturer||null,registration_status:'unverified',source_name:'Rwanda FDA October 2026 working-reference workbook'}))
+       const {error}=await db.from('medicines').upsert(rows,{onConflict:'source_record_id'})
+       if(error)throw error
+       done+=rows.length
+     }
+     notify('Imported '+done+' working-reference medicine records. All remain unverified pending source validation.')
+     await refresh()
+   }catch(e:any){notify('Catalogue import stopped after '+done+' rows: '+e.message)}
+   finally{setBusy(false)}
+ }
+ const publishOffer = async(e:React.FormEvent)=>{
+   e.preventDefault();if(!activeOrg)return
+   const {error}=await db.from('supplier_offers').upsert({wholesaler_organization_id:orgId,medicine_id:offerMedicine,unit_price:Number(offerPrice),currency:'RWF',available_quantity:Number(offerQty),minimum_order_quantity:Number(offerMin),availability_status:Number(offerQty)>0?'available':'out_of_stock',updated_by:session.user.id},{onConflict:'wholesaler_organization_id,medicine_id,supplier_sku'})
+   if(error){notify(error.message);return}notify('Supplier offer saved.');setOfferPrice('');await refresh()
+ }
+ const placeOrder = async(offer:Offer)=>{
+   if(!canBuy){notify('Only verified pharmacies with procurement permission can place orders.');return}
+   const quantity=window.prompt('Quantity to order (minimum '+offer.minimum_order_quantity+')',String(offer.minimum_order_quantity))
+   if(!quantity)return
+   const n=Number(quantity);if(!Number.isInteger(n)||n<offer.minimum_order_quantity){notify('Enter a whole number at or above the supplier minimum.');return}
+   setBusy(true)
+   const {error}=await db.rpc('create_procurement_order',{p_buyer_organization_id:orgId,p_seller_organization_id:offer.wholesaler.id,p_items:[{offer_id:offer.id,quantity:n}],p_buyer_note:null})
+   setBusy(false);if(error)notify(error.message);else{notify('Order submitted to '+offer.wholesaler.name+'.');await refresh();setTab('Orders')}
+ }
+ const updateOrder = async(id:string,status:string)=>{
+   const {error}=await db.rpc('update_procurement_order_status',{p_order_id:id,p_status:status,p_note:null})
+   if(error)notify(error.message);else{notify('Order updated.');await refresh()}
+ }
+ const payDemo = async(order:Order)=>{
+   if(!window.confirm('Record a DEMO payment confirmation for '+money(order.total,order.currency)+'? No money will be transferred.'))return
+   const ref='DEMO-'+Date.now().toString(36).toUpperCase()
+   const {error}=await db.rpc('record_demo_payment',{p_order_id:order.id,p_reference:ref,p_success:true})
+   if(error)notify(error.message);else{notify('Demo payment recorded. No funds were transferred.');await refresh()}
+ }
+ const submitVerification = async(e:React.FormEvent)=>{
+   e.preventDefault()
+   const {error}=await db.from('verification_submissions').insert({organization_id:orgId,submitted_by:session.user.id,premises_license_number:premisesLicense,responsible_pharmacist_name:pharmacistName,responsible_pharmacist_license:pharmacistLicense})
+   if(error)notify(error.message);else{notify('Verification details submitted for Tuuza review. Upload supporting documents in the next step.');await refresh()}
+ }
+ const addStaff = async(e:React.FormEvent)=>{
+   e.preventDefault()
+   const {error}=await db.rpc('add_org_member_by_email',{p_organization_id:orgId,p_email:staffEmail,p_role:staffRole})
+   if(error)notify(error.message);else{notify('Staff member added to this business.');setStaffEmail('');await refresh()}
+ }
+ const publishAnnouncement = async(e:React.FormEvent)=>{
+   e.preventDefault()
+   const {error}=await db.from('product_announcements').insert({wholesaler_organization_id:orgId,title:announcementTitle,body:announcementBody,status:'published',created_by:session.user.id})
+   if(error)notify(error.message);else{notify('Product announcement published to verified pharmacies.');setAnnouncementTitle('');setAnnouncementBody('');await refresh()}
+ }
+ const filteredOffers=useMemo(()=>offers.filter(o=>[o.medicine?.generic_name,o.medicine?.brand_name,o.medicine?.strength,o.wholesaler?.name].join(' ').toLowerCase().includes(query.toLowerCase())),[offers,query])
+
+ if(!session)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card"><div className="tu-kicker">RWANDA'S PHARMACEUTICAL MARKETPLACE</div><h1>{authMode==='signin'?'Welcome back':'Create your account'}<i>.</i></h1><p>Connect verified pharmacies and pharmaceutical wholesalers in one trusted procurement workspace.</p><form onSubmit={authMode==='signin'?signIn:signUp}>{authMode==='signup'&&<label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your full name"/></label>}<label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@business.com"/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="tu-primary" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button></form><div className="tu-auth-switch">{authMode==='signin'?'New to Tuuza?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'Create an account':'Sign in'}</button></div><div className="tu-auth-foot"><ShieldCheck size={15}/> Business verification is performed by Tuuza and does not imply regulatory endorsement.</div></div>{message&&<div className="tu-toast">{message}</div>}</div>
+
+ if(!memberships.length)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card tu-org-card"><div className="tu-kicker">BUSINESS ONBOARDING</div><h1>Set up your workspace<i>.</i></h1><p>Register the pharmacy or wholesaler business that you represent. You can add staff and configure access after setup.</p><form onSubmit={createOrg}><label>Business name<input required value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="Registered or trading name"/></label><label>Business type<select value={orgType} onChange={e=>setOrgType(e.target.value as any)}><option value="pharmacy">Retail pharmacy</option><option value="wholesaler">Pharmaceutical wholesaler / distributor</option></select></label><label>Registration number<input value={registrationNo} onChange={e=>setRegistrationNo(e.target.value)} placeholder="Business registration / licence reference"/></label><label>Business email<input type="email" value={businessEmail} onChange={e=>setBusinessEmail(e.target.value)} placeholder={email}/></label><label>Phone<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+250…"/></label><label>District<input required value={district} onChange={e=>setDistrict(e.target.value)}/></label><label>Business address<input value={address} onChange={e=>setAddress(e.target.value)}/></label><button className="tu-primary" disabled={busy}>{busy?'Creating workspace…':'Create business workspace'}</button></form><button className="tu-link" onClick={signOut}>Sign out</button></div>{message&&<div className="tu-toast">{message}</div>}</div>
+
+ const nav=[['Overview',Store],['Marketplace',Package],['Orders',ClipboardList],['Announcements',Megaphone],['Verification',ShieldCheck],['Team',Users]] as const
+ const sidebar=<><div className="tu-side-brand"><div className="tu-logo">T</div><div><b>TUUZA</b><small>PHARMACEUTICAL MARKETPLACE</small></div></div><div className="tu-workspace-label">YOUR WORKSPACE</div><div className="tu-org-switch"><Building2 size={16}/><select value={orgId} onChange={e=>setOrgId(e.target.value)}>{memberships.map(m=><option key={m.id} value={m.organizations.id}>{m.organizations.name}</option>)}</select></div><nav>{nav.map(([name,Icon])=><button key={name} className={tab===name?'active':''} onClick={()=>{setTab(name);setMobileNav(false)}}><Icon size={18}/>{name}{name==='Orders'&&<span>{orders.length}</span>}</button>)}</nav><div className="tu-side-bottom"><div className="tu-verified-card"><ShieldCheck size={18}/><b>{activeOrg?.verification_status==='verified'?'Tuuza Verified':'Verification pending'}</b><p>{activeOrg?.verification_status==='verified'?'Your business has passed Tuuza’s review.':'Complete the review to access protected marketplace features.'}</p><button onClick={()=>setTab('Verification')}>View status →</button></div><button className="tu-signout" onClick={signOut}><LogOut size={17}/> Sign out</button></div></>
+ return <div className="tu-app"><aside className={'tu-sidebar '+(mobileNav?'open':'')}>{sidebar}</aside>{mobileNav&&<button className="tu-scrim" onClick={()=>setMobileNav(false)} aria-label="Close menu"/>}<main className="tu-main"><header className="tu-topbar"><button className="tu-mobile-toggle" onClick={()=>setMobileNav(true)}><Menu/></button><div><small>BUSINESS WORKSPACE</small><b>{tab}</b></div><div className="tu-top-right"><span className="tu-live"><i/> Live workspace</span><span className="tu-user">{session.user.email?.slice(0,1).toUpperCase()}</span><span className="tu-user-email">{session.user.email}</span></div></header>
+ <div className="tu-content">
+ {tab==='Overview'&&<><div className="tu-heading"><div><div className="tu-kicker">YOUR BUSINESS AT A GLANCE</div><h1>Good to see you<span>.</span></h1><p>Manage procurement, supplier relationships and your business workspace.</p></div><div className="tu-status-chip"><span className={activeOrg?.verification_status==='verified'?'green':'amber'}/>{statusLabel(activeOrg?.verification_status||'pending')} business</div></div><div className="tu-stat-grid"><div><span>Open orders</span><b>{orders.filter(o=>!['delivered','rejected','cancelled'].includes(o.status)).length}</b><small>Across your workspace</small></div><div><span>Marketplace offers</span><b>{offers.length}</b><small>Live supplier listings</small></div><div><span>Team members</span><b>{members.length||memberships.length}</b><small>People with access</small></div><div><span>Verification</span><b>{statusLabel(activeOrg?.verification_status||'pending')}</b><small>Tuuza business review</small></div></div><div className="tu-section-head"><div><h2>Recent orders</h2><p>Latest activity across your business</p></div><button className="tu-outline" onClick={()=>setTab('Orders')}>View all orders →</button></div><OrderTable orders={orders.slice(0,6)} orgId={orgId} role={activeMembership?.role} onStatus={updateOrder} onPay={payDemo}/><div className="tu-info-banner"><ShieldCheck/><div><b>Trusted business network</b><p>Only businesses that pass Tuuza’s internal review receive the Tuuza Verified status. This is not a Rwanda FDA certification or endorsement.</p></div></div></>}
+ {tab==='Marketplace'&&<><div className="tu-heading"><div><div className="tu-kicker">DISCOVER VERIFIED SUPPLIERS</div><h1>Medicine marketplace<span>.</span></h1><p>Compare supplier offers, availability and pricing from participating wholesalers.</p></div>{canSell&&<span className="tu-status-chip">Supplier workspace</span>}</div>{!isPharmacy&&<div className="tu-info-banner"><AlertTriangle/><div><b>Buyer access is for verified pharmacies.</b><p>Wholesalers can publish offers and review incoming orders from this workspace.</p></div></div>}<div className="tu-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search medicine, brand, strength or supplier…"/></div>{canSell&&<form className="tu-inline-form" onSubmit={publishOffer}><b>Publish a supplier offer</b><select required value={offerMedicine} onChange={e=>setOfferMedicine(e.target.value)}><option value="">Choose medicine</option>{medicines.map(m=><option key={m.id} value={m.id}>{m.brand_name||m.generic_name} · {m.strength}</option>)}</select><input required type="number" min="0" step="1" value={offerPrice} onChange={e=>setOfferPrice(e.target.value)} placeholder="Unit price (RWF)"/><input required type="number" min="0" value={offerQty} onChange={e=>setOfferQty(e.target.value)} placeholder="Stock"/><input required type="number" min="1" value={offerMin} onChange={e=>setOfferMin(e.target.value)} placeholder="Min. qty"/><button className="tu-primary tu-small" disabled={!offerMedicine}>Publish offer</button></form>}{!medicines.length&&canManage&&<div className="tu-empty"><Package/><h3>Shared medicine catalogue is empty</h3><p>Load the existing 2,612-row working-reference list to start publishing supplier offers.</p><button className="tu-primary" onClick={seedCatalogue} disabled={busy}>{busy?'Importing…':'Load medicine reference catalogue'}</button></div>}<div className="tu-offer-grid">{filteredOffers.map(o=><article className="tu-offer-card" key={o.id}><div className="tu-offer-top"><span className="tu-offer-tag">WHOLESALER OFFER</span><span className={o.availability_status==='available'?'tu-stock-ok':'tu-stock-low'}>{o.availability_status==='available'?'In stock':statusLabel(o.availability_status)}</span></div><h3>{o.medicine?.brand_name||o.medicine?.generic_name}</h3><p>{o.medicine?.generic_name} · {o.medicine?.strength||'Strength not specified'}</p><div className="tu-offer-supplier"><Store size={16}/><span>{o.wholesaler?.name}</span><small>{o.wholesaler?.district||'Rwanda'}</small></div><div className="tu-price-row"><b>{money(o.unit_price,o.currency)}</b><small>per unit</small></div><div className="tu-offer-foot"><span>{o.available_quantity} available · Min. {o.minimum_order_quantity}</span><button disabled={!canBuy||o.availability_status==='out_of_stock'} onClick={()=>placeOrder(o)}>{canBuy?'Order now':'Verified pharmacy required'}</button></div></article>)}</div>{filteredOffers.length===0&&<div className="tu-empty"><Package/><h3>No supplier offers found</h3><p>Try another search, or check back when wholesalers publish new offers.</p></div>}</>}
+ {tab==='Orders'&&<><div className="tu-heading"><div><div className="tu-kicker">PROCUREMENT WORKFLOW</div><h1>Orders<span>.</span></h1><p>Track purchase orders from submission through fulfilment and payment confirmation.</p></div></div><OrderTable orders={orders} orgId={orgId} role={activeMembership?.role} onStatus={updateOrder} onPay={payDemo}/></>}
+ {tab==='Verification'&&<><div className="tu-heading"><div><div className="tu-kicker">BUSINESS TRUST & COMPLIANCE</div><h1>Business verification<span>.</span></h1><p>Submit business and responsible pharmacist details for Tuuza’s internal review.</p></div><div className="tu-status-chip"><span className={activeOrg?.verification_status==='verified'?'green':'amber'}/>{statusLabel(activeOrg?.verification_status||'pending')}</div></div><div className="tu-verification-grid"><div className="tu-panel"><h2>Verification checklist</h2><div className="tu-check-row"><CheckCircle2/><div><b>Business account</b><small>Created and linked to this workspace</small></div><span className="tu-pill done">Complete</span></div><div className="tu-check-row"><Clock3/><div><b>Premises / wholesale licence</b><small>Business licence details and supporting document</small></div><span className="tu-pill pending">Required</span></div><div className="tu-check-row"><Clock3/><div><b>Responsible pharmacist</b><small>Name and professional licence reference</small></div><span className="tu-pill pending">Required</span></div><div className="tu-check-row"><Clock3/><div><b>Specimen business stamp</b><small>For Tuuza operational identity checks</small></div><span className="tu-pill pending">Required</span></div><div className="tu-note">Tuuza Verified is an internal marketplace trust check only. It must not be represented as Rwanda FDA approval or a substitute for statutory licensing.</div></div><form className="tu-panel tu-verify-form" onSubmit={submitVerification}><h2>Submit verification details</h2><label>Premises / wholesale licence number<input required value={premisesLicense} onChange={e=>setPremisesLicense(e.target.value)}/></label><label>Responsible pharmacist full name<input required value={pharmacistName} onChange={e=>setPharmacistName(e.target.value)}/></label><label>Responsible pharmacist licence number<input required value={pharmacistLicense} onChange={e=>setPharmacistLicense(e.target.value)}/></label><button className="tu-primary">Submit for review</button><p className="tu-help">This demo currently stores licence references only. Secure document and specimen-stamp upload will be enabled after storage policy validation.</p></form></div></>}
+ {tab==='Team'&&<><div className="tu-heading"><div><div className="tu-kicker">PEOPLE & PERMISSIONS</div><h1>Team access<span>.</span></h1><p>Give staff access to the right business functions with role-based permissions.</p></div></div><div className="tu-panel tu-team-add"><h2>Add a team member</h2><form onSubmit={addStaff}><input type="email" required value={staffEmail} onChange={e=>setStaffEmail(e.target.value)} placeholder="Staff member's Tuuza account email"/><select value={staffRole} onChange={e=>setStaffRole(e.target.value)}>{roles.map(r=><option key={r} value={r}>{statusLabel(r)}</option>)}</select><button className="tu-primary" disabled={!canManage}>Add staff member</button></form><p className="tu-help">The staff member must create a Tuuza account with this email before being added. Only owners and admins can manage team access.</p></div><div className="tu-panel"><h2>Current team</h2>{members.map(m=><div className="tu-member-row" key={m.id}><div className="tu-user">{(m.profiles?.full_name||'U').slice(0,1).toUpperCase()}</div><div><b>{m.profiles?.full_name||m.user_id}</b><small>{m.user_id}</small></div><span className="tu-pill">{statusLabel(m.role)}</span></div>)}{!members.length&&<p className="tu-help">Team member details will appear here after the first staff account is added.</p>}</div></>}
+ {tab==='Announcements'&&<><div className="tu-heading"><div><div className="tu-kicker">PRODUCT NEWS & PROMOTION</div><h1>Announcements<span>.</span></h1><p>Wholesalers can share new product introductions and supply updates with verified pharmacies.</p></div></div>{canSell&&<form className="tu-panel tu-announce-form" onSubmit={publishAnnouncement}><h2>Publish an announcement</h2><label>Announcement title<input required value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)}/></label><label>Product information / announcement<textarea required rows={4} value={announcementBody} onChange={e=>setAnnouncementBody(e.target.value)}/></label><button className="tu-primary">Publish announcement</button></form>}<div className="tu-announcements">{announcements.map(a=><article className="tu-panel" key={a.id}><span className="tu-offer-tag">{a.wholesaler?.name||'SUPPLIER UPDATE'}</span><h3>{a.title}</h3><p>{a.body}</p><small>{a.medicine?.brand_name||a.medicine?.generic_name||'Product update'}</small></article>)}{!announcements.length&&<div className="tu-empty"><Megaphone/><h3>No announcements yet</h3><p>Published product updates will appear here.</p></div>}</div></>}
+ </div><footer className="tu-footer"><span>© {new Date().getFullYear()} TUUZA</span><span>Secure business marketplace · Internal verification only</span></footer></main>{message&&<div className="tu-toast">{message}</div>}</div>
+}
+
+function OrderTable({orders,orgId,role,onStatus,onPay}:{orders:Order[];orgId:string;role?:string;onStatus:(id:string,status:string)=>void;onPay:(order:Order)=>void}){
+ if(!orders.length)return <div className="tu-empty"><ClipboardList/><h3>No orders yet</h3><p>Orders placed by your pharmacy or sent to your wholesaler will appear here.</p></div>
+ return <div className="tu-table-wrap"><table className="tu-table"><thead><tr><th>Order</th><th>Buyer</th><th>Supplier</th><th>Amount</th><th>Order status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>{orders.map(o=>{const buyer=o.buyer?.id===orgId;const seller=o.seller?.id===orgId;return <tr key={o.id}><td><b>#{o.order_number}</b><small>{new Date(o.created_at).toLocaleDateString()}</small></td><td>{o.buyer?.name||'—'}</td><td>{o.seller?.name||'—'}</td><td><b>{money(o.total,o.currency)}</b></td><td><span className="tu-pill">{statusLabel(o.status)}</span></td><td><span className={'tu-pill '+(o.payment_status==='paid'?'done':'pending')}>{statusLabel(o.payment_status)}</span></td><td><div className="tu-row-actions">{buyer&&o.payment_status!=='paid'&&['owner','admin','finance'].includes(role||'')&&<button onClick={()=>onPay(o)}>Demo pay</button>}{seller&&o.status==='submitted'&&['owner','admin','sales'].includes(role||'')&&<><button onClick={()=>onStatus(o.id,'accepted')}>Accept</button><button onClick={()=>onStatus(o.id,'rejected')}>Reject</button></>}{seller&&o.status==='accepted'&&<button onClick={()=>onStatus(o.id,'processing')}>Process</button>}{seller&&o.status==='processing'&&<button onClick={()=>onStatus(o.id,'ready_for_dispatch')}>Ready</button>}{seller&&o.status==='ready_for_dispatch'&&<button onClick={()=>onStatus(o.id,'dispatched')}>Dispatch</button>}{seller&&o.status==='dispatched'&&<button onClick={()=>onStatus(o.id,'delivered')}>Delivered</button>}{buyer&&['submitted','accepted'].includes(o.status)&&<button onClick={()=>onStatus(o.id,'cancelled')}>Cancel</button>}</div></td></tr>})}</tbody></table></div>
+}
