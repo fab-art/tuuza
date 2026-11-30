@@ -23,10 +23,10 @@ The dedicated project currently records these migrations in Supabase:
 | 20261130130009 | optimize_marketplace_rls_policies |
 | 20261130130124 | platform_verification_review_console |
 | 20261130130232 | grant_platform_review_read_access |
-| 20261130131000 | require_verified_wholesalers_for_buyer_visibility |
-| 20261130131500 | reserve_stock_and_enforce_order_transitions |
-| 20261130132000 | restrict_demo_payment_and_paid_order_cancellation |
-| 20261130132500 | protect_verified_business_identity |
+| 20261130130507 | require_verified_wholesalers_for_buyer_visibility |
+| 20261130130924 | reserve_stock_and_enforce_order_transitions |
+| 20261130130953 | restrict_demo_payment_and_paid_order_cancellation |
+| 20261130131026 | protect_verified_business_identity |
 
 **Important:** The SQL was applied directly to the dedicated Supabase project through the connected Supabase integration. This index is not a substitute for checked-in migration SQL. Export and commit the complete SQL bodies before provisioning another environment or running a migration reset. Do not run a reset against this project.
 
