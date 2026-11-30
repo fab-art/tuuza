@@ -109,7 +109,7 @@ export default function MarketplaceApp(){
  }
  const publishOffer = async(e:React.FormEvent)=>{
    e.preventDefault();if(!activeOrg)return
-   const {error}=await db.from('supplier_offers').upsert({wholesaler_organization_id:orgId,medicine_id:offerMedicine,unit_price:Number(offerPrice),currency:'RWF',available_quantity:Number(offerQty),minimum_order_quantity:Number(offerMin),availability_status:Number(offerQty)>0?'available':'out_of_stock',updated_by:session.user.id},{onConflict:'wholesaler_organization_id,medicine_id,supplier_sku'})
+   const {error}=await db.from('supplier_offers').upsert({wholesaler_organization_id:orgId,medicine_id:offerMedicine,supplier_sku:'CAT-'+offerMedicine,unit_price:Number(offerPrice),currency:'RWF',available_quantity:Number(offerQty),minimum_order_quantity:Number(offerMin),availability_status:Number(offerQty)>0?'available':'out_of_stock',updated_by:session.user.id},{onConflict:'wholesaler_organization_id,medicine_id,supplier_sku'})
    if(error){notify(error.message);return}notify('Supplier offer saved.');setOfferPrice('');await refresh()
  }
  const placeOrder = async(offer:Offer)=>{
