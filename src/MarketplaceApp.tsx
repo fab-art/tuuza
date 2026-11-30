@@ -48,7 +48,9 @@ export default function MarketplaceApp(){
  const [announcementTitle,setAnnouncementTitle] = useState('')
  const [announcementBody,setAnnouncementBody] = useState('')
  const [announcements,setAnnouncements] = useState<any[]>([])
- const [members,setMembers] = useState<any[]>([])\n const [isPlatformAdmin,setIsPlatformAdmin] = useState(false)\n const [reviewQueue,setReviewQueue] = useState<any[]>([])
+ const [members,setMembers] = useState<any[]>([])
+ const [isPlatformAdmin,setIsPlatformAdmin] = useState(false)
+ const [reviewQueue,setReviewQueue] = useState<any[]>([])
  const [mobileNav,setMobileNav] = useState(false)
 
  const notify = (s:string) => { setMessage(s); window.setTimeout(()=>setMessage(''),5000) }
