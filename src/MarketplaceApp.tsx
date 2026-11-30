@@ -101,9 +101,9 @@ export default function MarketplaceApp(){
    try{
      for(let i=0;i<source.length;i+=200){
        const rows=source.slice(i,i+200).map((p:any,j:number)=>({source_record_id:String(p.sourceRow??(i+j+1)),generic_name:String(p.genericName||p.generic_name||'').trim()||'Unspecified medicine',brand_name:p.brandName||p.brand_name||null,strength:p.strength||null,dosage_form:p.dosageForm||p.dosage_form||null,pack_description:p.packSize||p.pack_size||null,manufacturer:p.manufacturer||null,registration_status:'unverified',source_name:'Rwanda FDA October 2026 working-reference workbook'}))
-       const {error}=await db.from('medicines').upsert(rows,{onConflict:'source_record_id'})
+       const {data,error}=await db.rpc('import_medicine_reference',{p_rows:rows})
        if(error)throw error
-       done+=rows.length
+       done+=Number(data||0)
      }
      notify('Imported '+done+' working-reference medicine records. All remain unverified pending source validation.')
      await refresh()
