@@ -13,7 +13,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Add Supabase URL and publishable key to Vercel Preview and Development environments.
 - [x] Create PostgreSQL schema, RLS policies, private document bucket and restricted transaction functions.
 - [x] Confirm Vercel preview build passes TypeScript and production bundling.
-- [ ] Commit reproducible migration files to the repository.
+- [ ] Export and commit reproducible migration SQL bodies to the repository (a tracking index exists in `supabase/README.md`).
 - [ ] Add CI checks: install, typecheck, unit tests, build.
 - [ ] Add automated test framework and initial smoke tests.
 
@@ -67,6 +67,8 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Single-supplier order submission.
 - [x] Server-calculated totals and immutable price snapshots.
 - [x] Server-side stock and minimum-quantity validation.
+- [x] Reserve stock transactionally on order submission and release it on rejection/cancellation.
+- [x] Enforce valid order status transitions and prevent demo payment before supplier acceptance.
 - [x] Wholesaler order inbox and accept/reject/process/dispatch/deliver actions.
 - [x] Buyer-side cancellation rules.
 - [ ] Cart grouped by supplier and multi-supplier order splitting.
