@@ -2,87 +2,109 @@
 
 ## Delivery approach
 
-Build in vertical slices on feature branches. Keep main deployable. Every behavior change has tests. Deploy preview builds to Vercel and verify the deployed result before merging. Do not use real pharmacy documents, patient data or real payments in the demo.
+Build in vertical slices on feature branches. Keep main deployable. Every behavior change should have tests. Deploy preview builds to Vercel and verify the deployed result before merging. Use synthetic demo identities and documents only; never use real patient data or real payments.
 
 ## Phase 0 — Foundation and environment
+
 - [x] Inspect existing repository and Vercel project.
-- [x] Confirm current app is local-first with 2,612 working-reference medicine records.
+- [x] Confirm original app is local-first with 2,612 working-reference medicine records.
 - [x] Create feature branch for marketplace foundation.
-- [ ] Confirm a dedicated Supabase project and organization.
-- [ ] Add environment variable template without secrets.
+- [x] Create a dedicated Supabase project in EU West (Ireland), separate from other products.
+- [x] Add Supabase URL and publishable key to Vercel Preview and Development environments.
+- [x] Create PostgreSQL schema, RLS policies, private document bucket and restricted transaction functions.
+- [x] Confirm Vercel preview build passes TypeScript and production bundling.
+- [ ] Commit reproducible migration files to the repository.
 - [ ] Add CI checks: install, typecheck, unit tests, build.
-- [ ] Add test framework and initial smoke tests.
-- [ ] Confirm Vercel preview deployment works on feature branch.
+- [ ] Add automated test framework and initial smoke tests.
 
 ## Phase 1 — Product shell and navigation
-- Replace the single pharmacy inventory shell with a role-aware Tuuza marketplace shell.
-- Public landing / sign-in / demo access.
-- Pharmacy workspace.
-- Wholesaler workspace.
-- Platform administration workspace.
-- Responsive desktop and mobile navigation.
-- Accessible loading, empty, error and unauthorized states.
+
+- [x] Role-aware Tuuza marketplace shell.
+- [x] Sign-in and account-registration screens.
+- [x] Pharmacy and wholesaler workspace onboarding.
+- [x] Pharmacy/wholesaler navigation and mobile-responsive layouts.
+- [x] Loading, empty and unauthorized states for primary workflows.
+- [ ] Public marketing landing page and public demo access.
+- [ ] Complete accessibility review and mobile acceptance test.
 
 ## Phase 2 — Identity, organizations and roles
-- Supabase Auth for demo accounts.
-- Organizations and memberships.
-- Business type and onboarding profile.
-- Staff invitations / demo staff management.
-- Capability-based permissions.
-- RLS policies and cross-tenant security tests.
-- Never permit client-side role escalation.
+
+- [x] Supabase Auth email/password accounts.
+- [x] Organization records and memberships.
+- [x] Business type and onboarding profile.
+- [x] Staff assignment by email for staff who have registered.
+- [x] Role-based workspace permissions.
+- [x] PostgreSQL RLS and privileged functions isolated from the exposed API schema.
+- [ ] Email invitations and invite acceptance workflow.
+- [ ] Automated cross-tenant RLS tests.
+- [ ] Automated privilege-escalation tests.
 
 ## Phase 3 — Business verification
-- Verification submission and reviewer queue.
-- Synthetic demo documents only.
-- Pharmacy and wholesaler verification states.
-- Responsible professional metadata.
-- Reviewer decisions, reasons and audit events.
-- Blue Tuuza Verified mark with clear scope and review date.
-- Expiry and suspension handling.
+
+- [x] Pharmacy and wholesaler verification submission.
+- [x] Private document and specimen-stamp storage for synthetic sample files.
+- [x] Responsible pharmacist metadata.
+- [x] Platform reviewer queue and approve/reject workflow.
+- [x] Database prevents business owners from self-verifying.
+- [x] Tuuza Verified status clearly distinguished from regulatory endorsement.
+- [ ] Assign the founder's account as a platform reviewer after account registration.
+- [ ] Add expiry, renewal and suspension workflows.
+- [ ] Add reviewer decision reason templates and audit-history UI.
 
 ## Phase 4 — Catalogue and supplier offers
-- Import existing reference catalogue with provenance preserved.
-- Normalize brand/generic/strength/form/pack identity.
-- Separate master products from wholesaler-specific offers.
-- Supplier pricing, availability, MOQ, pack multiples and freshness.
-- Search, filter, sort and compare offers.
-- Supplier-controlled listing visibility.
+
+- [x] Import the existing working-reference catalogue with provenance.
+- [x] Preserve brand/generic/strength/form/pack identity fields.
+- [x] Keep master medicine records separate from wholesaler-specific offers.
+- [x] Supplier price, availability, minimum order quantity and update timestamp.
+- [x] Search offers by medicine, brand, strength and supplier.
+- [x] Restrict buyer visibility to offers from verified wholesalers and verified pharmacies.
+- [ ] Add offer comparison sorting and pack-multiple constraints.
+- [ ] Add supplier listing expiry and stock freshness notifications.
 
 ## Phase 5 — Procurement and order processing
-- Cart grouped by supplier.
-- Server-calculated totals and price snapshots.
-- Idempotent order submission.
-- Wholesaler order inbox.
-- Accept / reject / partial accept.
-- Buyer approval for substitutions or price changes.
-- Order timeline and audit log.
-- Notification events.
+
+- [x] Single-supplier order submission.
+- [x] Server-calculated totals and immutable price snapshots.
+- [x] Server-side stock and minimum-quantity validation.
+- [x] Wholesaler order inbox and accept/reject/process/dispatch/deliver actions.
+- [x] Buyer-side cancellation rules.
+- [ ] Cart grouped by supplier and multi-supplier order splitting.
+- [ ] Partial acceptance and fulfilment.
+- [ ] Buyer approval for substitutions or price changes.
+- [ ] Full order timeline, audit log UI and notifications.
+- [ ] Idempotency keys and concurrency/load tests.
 
 ## Phase 6 — Payment confirmation and documents
-- Simulated payment methods and evidence in demo only.
-- Supplier confirmation/rejection.
-- Invoice and order summary views.
-- No collection, wallet or funds custody.
-- Future payment-provider adapter boundary.
+
+- [x] Simulated payment confirmation and event records.
+- [x] Demo UI clearly states that no money is transferred.
+- [ ] Invoice and order-summary documents.
+- [ ] Supplier payment confirmation/rejection workflow.
+- [ ] Future payment-provider adapter boundary and security review.
 
 ## Phase 7 — Product announcements and promotion
-- Wholesaler product announcements.
-- Admin moderation queue.
-- Product information and supplier location.
-- Promotion/advertising compliance checklist.
-- Expiry, correction and withdrawal controls.
+
+- [x] Wholesaler product announcements.
+- [x] Published announcements visible only to verified pharmacies and verified wholesalers.
+- [ ] Admin moderation queue.
+- [ ] Product information, media and supplier location controls.
+- [ ] Promotion/advertising compliance checklist.
+- [ ] Expiry, correction and withdrawal controls.
 
 ## Phase 8 — Analytics, resilience and release
-- Pharmacy procurement analytics.
-- Wholesaler order analytics.
-- Platform operations dashboard.
-- Playwright end-to-end tests.
-- k6 load tests in controlled preview/staging environment.
-- Supabase security/performance advisors.
-- Backup and restore rehearsal.
-- Independent code review.
-- Production readiness checklist.
+
+- [ ] Pharmacy procurement analytics.
+- [ ] Wholesaler order analytics.
+- [ ] Platform operations dashboard.
+- [ ] Playwright end-to-end tests.
+- [ ] k6 load tests in controlled preview/staging environment.
+- [x] Supabase security advisor: no current security lints.
+- [x] Supabase health advisor: no current health lints.
+- [ ] Resolve remaining npm audit findings.
+- [ ] Backup and restore rehearsal.
+- [ ] Independent code review.
+- [ ] Production readiness checklist and owner-approved cutover.
 
 ## Definition of done
 
@@ -95,6 +117,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - Demo data is synthetic and visibly marked.
 - Deployed Vercel preview is checked.
 - Known limitations are documented.
+- Production cutover is explicitly approved by the owner.
 
 ## Explicit non-goals for the demo
 
