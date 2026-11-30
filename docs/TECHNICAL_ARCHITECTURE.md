@@ -12,11 +12,17 @@
 - Browser tests: Playwright.
 - Load tests: k6 in controlled environments.
 
-## Current baseline
+## Current baseline and implemented foundation
 
-The existing application is Vite + React + TypeScript, with a 2,612-row working-reference medicine catalogue. Product, supplier and procurement state currently uses IndexedDB/localStorage. There is no shared identity, backend, tenant model or server-authoritative order processing.
+The original application is Vite + React + TypeScript, with a 2,612-row working-reference medicine catalogue and a local-first pharmacy workspace. The marketplace feature branch now adds a dedicated Supabase project in EU West (Ireland), Supabase Auth, shared PostgreSQL state, RLS and a separate marketplace UI. The original local workspace remains available when Supabase environment variables are absent.
 
-Preserve the existing catalogue and useful procurement concepts, but move shared marketplace state to PostgreSQL. Browser storage may be retained only for harmless UI preferences and offline read cache.
+Implemented tables include `profiles`, `organizations`, `organization_members`, `verification_submissions`, `medicines`, `supplier_offers`, `product_announcements`, `procurement_orders`, `procurement_order_items`, `payment_events`, `audit_events` and `platform_admins`. Private helper and privileged transaction implementations live in a non-exposed `private` schema; public RPC wrappers are authenticated-only. The private `verification-documents` Storage bucket is scoped to organization members and platform reviewers.
+
+Implemented transaction functions cover organization creation, staff assignment, catalogue import, order creation, order status transitions, demo payment recording and platform verification decisions. Order totals and price snapshots are calculated server-side. Business owners cannot change their own verification status.
+
+The Supabase schema has been applied directly to the dedicated project. Reproducible local migration files and CI tests remain a release gate; do not assume the feature branch can be recreated from the repository alone yet.
+
+Preserve the existing catalogue and useful procurement concepts, but keep shared marketplace state in PostgreSQL. Browser storage may be retained only for harmless UI preferences and offline read cache.
 
 ## High-level components
 
