@@ -125,11 +125,11 @@ export default function MarketplaceApp(){
    if(!quantity)return
    const n=Number(quantity);if(!Number.isInteger(n)||n<offer.minimum_order_quantity){notify('Enter a whole number at or above the supplier minimum.');return}
    setBusy(true)
-   const {error}=await db.rpc('create_procurement_order',{p_buyer_organization_id:orgId,p_seller_organization_id:offer.wholesaler.id,p_items:[{offer_id:offer.id,quantity:n}],p_buyer_note:null})
+   const {error}=await db.rpc('create_procurement_order',{p_buyer_organization_id:orgId,p_seller_organization_id:offer.wholesaler.id,p_items:[{offer_id:offer.id,quantity:n}]})
    setBusy(false);if(error)notify(error.message);else{notify('Order submitted to '+offer.wholesaler.name+'.');await refresh();setTab('Orders')}
  }
  const updateOrder = async(id:string,status:string)=>{
-   const {error}=await db.rpc('update_procurement_order_status',{p_order_id:id,p_status:status,p_note:null})
+   const {error}=await db.rpc('update_procurement_order_status',{p_order_id:id,p_status:status})
    if(error)notify(error.message);else{notify('Order updated.');await refresh()}
  }
  const payDemo = async(order:Order)=>{
@@ -174,7 +174,7 @@ export default function MarketplaceApp(){
  }
  const reviewSubmission = async(id:string,decision:'approved'|'rejected')=>{
    const notes=window.prompt('Internal review notes (optional)')||null
-   const {error}=await db.rpc('review_verification_submission',{p_submission_id:id,p_decision:decision,p_notes:notes})
+   const {error}=await db.rpc('review_verification_submission',{p_submission_id:id,p_decision:decision,...(notes?{p_notes:notes}:{})})
    if(error)notify(error.message);else{notify('Verification decision saved.');await refresh();await loadWorkspace(session.user.id)}
  }
  const publishAnnouncement = async(e:React.FormEvent)=>{
