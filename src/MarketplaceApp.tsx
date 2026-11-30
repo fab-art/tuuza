@@ -41,7 +41,10 @@ export default function MarketplaceApp(){
  const [staffRole,setStaffRole] = useState('procurement')
  const [premisesLicense,setPremisesLicense] = useState('')
  const [pharmacistName,setPharmacistName] = useState('')
- const [pharmacistLicense,setPharmacistLicense] = useState('')\n const [premisesFile,setPremisesFile] = useState<File|null>(null)\n const [pharmacistFile,setPharmacistFile] = useState<File|null>(null)\n const [stampFile,setStampFile] = useState<File|null>(null)
+ const [pharmacistLicense,setPharmacistLicense] = useState('')
+ const [premisesFile,setPremisesFile] = useState<File|null>(null)
+ const [pharmacistFile,setPharmacistFile] = useState<File|null>(null)
+ const [stampFile,setStampFile] = useState<File|null>(null)
  const [announcementTitle,setAnnouncementTitle] = useState('')
  const [announcementBody,setAnnouncementBody] = useState('')
  const [announcements,setAnnouncements] = useState<any[]>([])
@@ -92,7 +95,8 @@ export default function MarketplaceApp(){
  const seedCatalogue = async()=>{
    if(!canManage){notify('Only an organization owner or admin can load the shared reference catalogue.');return}
    setBusy(true)
-   const {default:medicineSeed}=await import('./data/medicines.json')\n   const source=medicineSeed as any[]
+   const {default:medicineSeed}=await import('./data/medicines.json')
+   const source=medicineSeed as any[]
    let done=0
    try{
      for(let i=0;i<source.length;i+=200){
