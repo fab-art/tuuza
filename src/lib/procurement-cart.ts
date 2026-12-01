@@ -6,6 +6,7 @@ export type CartOfferLine = {
   unitPrice: number
   minimumOrderQuantity: number
   availableQuantity: number
+  expiresOn?: string | null
 }
 
 export type SupplierOrderGroup = {
@@ -16,7 +17,7 @@ export type SupplierOrderGroup = {
   subtotal: number
 }
 
-export function validateCartLine(line: CartOfferLine): string | null {
+export function validateCartLine(line: CartOfferLine, today = new Date().toISOString().slice(0, 10)): string | null {
   if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
     return 'Quantity must be a positive whole number.'
   }
@@ -25,6 +26,9 @@ export function validateCartLine(line: CartOfferLine): string | null {
   }
   if (line.quantity > line.availableQuantity) {
     return 'Quantity exceeds the supplier available stock.'
+  }
+  if (line.expiresOn && line.expiresOn < today) {
+    return 'This supplier offer has expired and cannot be ordered.'
   }
   if (!Number.isFinite(line.unitPrice) || line.unitPrice < 0) {
     return 'Supplier price is invalid.'
