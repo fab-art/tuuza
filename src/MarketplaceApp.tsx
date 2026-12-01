@@ -6,7 +6,7 @@ import { Search, Store, Package, ClipboardList, Users, ShieldCheck, Megaphone, P
 
 type Org = { id:string; name:string; organization_type:'pharmacy'|'wholesaler'; verification_status:string }
 type Membership = { id:string; role:string; organizations:Org }
-type Offer = { id:string; unit_price:number; currency:string; available_quantity:number; minimum_order_quantity:number; availability_status:string; updated_at:string; medicine:any; wholesaler:any }
+type Offer = { id:string; unit_price:number; currency:string; available_quantity:number; minimum_order_quantity:number; availability_status:string; expires_on:string|null; updated_at:string; medicine:any; wholesaler:any }
 type Order = { id:string; order_number:number; status:string; payment_status:string; total:number; currency:string; created_at:string; buyer:any; seller:any; items?:any[] }
 type CartLine = { offer:Offer; quantity:number }
 const money = (v:number,c='RWF') => new Intl.NumberFormat('en-RW',{style:'currency',currency:c,maximumFractionDigits:0}).format(Number(v||0))
@@ -76,7 +76,7 @@ export default function MarketplaceApp(){
  const refresh = useCallback(async()=>{
    if(!session?.user?.id||!orgId)return
    const [o,m,ord,ann,mem,review] = await Promise.all([
-     db.from('supplier_offers').select('id,unit_price,currency,available_quantity,minimum_order_quantity,availability_status,updated_at,medicine:medicines(id,generic_name,brand_name,strength,dosage_form,pack_description),wholesaler:organizations!supplier_offers_wholesaler_organization_id_fkey(id,name,district)').order('updated_at',{ascending:false}).limit(200),
+     db.from('supplier_offers').select('id,unit_price,currency,available_quantity,minimum_order_quantity,availability_status,expires_on,updated_at,medicine:medicines(id,generic_name,brand_name,strength,dosage_form,pack_description),wholesaler:organizations!supplier_offers_wholesaler_organization_id_fkey(id,name,district)').order('updated_at',{ascending:false}).limit(200),
      db.from('medicines').select('id,generic_name,brand_name,strength,dosage_form,pack_description,manufacturer,registration_status').order('generic_name').limit(500),
      db.from('procurement_orders').select('id,order_number,status,payment_status,total,currency,created_at,buyer:organizations!procurement_orders_buyer_organization_id_fkey(id,name),seller:organizations!procurement_orders_seller_organization_id_fkey(id,name)').or('buyer_organization_id.eq.'+orgId+',seller_organization_id.eq.'+orgId).order('created_at',{ascending:false}).limit(100),
      db.from('product_announcements').select('id,title,body,status,starts_at,ends_at,wholesaler:organizations!product_announcements_wholesaler_organization_id_fkey(name),medicine:medicines(brand_name,generic_name)').eq('status','published').order('created_at',{ascending:false}).limit(30),
@@ -126,7 +126,7 @@ export default function MarketplaceApp(){
  const cartGroups=useMemo(()=>groupCartBySupplierAndCurrency(cart.map(({offer,quantity})=>({
    offerId:offer.id,supplierId:offer.wholesaler.id,currency:offer.currency,quantity,
    unitPrice:Number(offer.unit_price),minimumOrderQuantity:offer.minimum_order_quantity,
-   availableQuantity:offer.available_quantity,
+   availableQuantity:offer.available_quantity,expiresOn:offer.expires_on,
  }))),[cart])
  const addToCart = (offer:Offer)=>{
    if(!canBuy){notify('Only verified pharmacies with procurement permission can order.');return}
@@ -135,7 +135,7 @@ export default function MarketplaceApp(){
    const input=window.prompt('Quantity to add (minimum '+offer.minimum_order_quantity+'; '+current+' already in cart)',String(offer.minimum_order_quantity))
    if(!input)return
    const addition=Number(input)
-   const candidate={offerId:offer.id,supplierId:offer.wholesaler.id,currency:offer.currency,quantity:current+addition,unitPrice:Number(offer.unit_price),minimumOrderQuantity:offer.minimum_order_quantity,availableQuantity:offer.available_quantity}
+   const candidate={offerId:offer.id,supplierId:offer.wholesaler.id,currency:offer.currency,quantity:current+addition,unitPrice:Number(offer.unit_price),minimumOrderQuantity:offer.minimum_order_quantity,availableQuantity:offer.available_quantity,expiresOn:offer.expires_on}
    const validation=validateCartLine(candidate)
    if(validation){notify(validation);return}
    setCart(previous=>existing
@@ -147,6 +147,8 @@ export default function MarketplaceApp(){
  const submitCart=async()=>{
    if(!canBuy){notify('Only verified pharmacies with procurement permission can place orders.');return}
    if(!cart.length){notify('Your procurement cart is empty.');return}
+   const today=new Date().toISOString().slice(0,10)
+   for(const line of cart){const issue=validateCartLine({offerId:line.offer.id,supplierId:line.offer.wholesaler.id,currency:line.offer.currency,quantity:line.quantity,unitPrice:Number(line.offer.unit_price),minimumOrderQuantity:line.offer.minimum_order_quantity,availableQuantity:line.offer.available_quantity,expiresOn:line.offer.expires_on},today);if(issue){notify(issue);return}}
    setBusy(true)
    const submitted:string[]=[]
    const failures:string[]=[]
@@ -225,7 +227,7 @@ export default function MarketplaceApp(){
    const {error}=await db.from('product_announcements').insert({wholesaler_organization_id:orgId,title:announcementTitle,body:announcementBody,status:'published',created_by:session.user.id})
    if(error)notify(error.message);else{notify('Product announcement published to verified pharmacies.');setAnnouncementTitle('');setAnnouncementBody('');await refresh()}
  }
- const filteredOffers=useMemo(()=>offers.filter(o=>[o.medicine?.generic_name,o.medicine?.brand_name,o.medicine?.strength,o.wholesaler?.name].join(' ').toLowerCase().includes(query.toLowerCase())),[offers,query])
+ const filteredOffers=useMemo(()=>offers.filter(o=>(!o.expires_on||o.expires_on>=new Date().toISOString().slice(0,10))&&[o.medicine?.generic_name,o.medicine?.brand_name,o.medicine?.strength,o.wholesaler?.name].join(' ').toLowerCase().includes(query.toLowerCase())),[offers,query])
 
  if(!session)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card"><div className="tu-kicker">RWANDA'S PHARMACEUTICAL MARKETPLACE</div><h1>{authMode==='signin'?'Welcome back':'Create your account'}<i>.</i></h1><p>Connect verified pharmacies and pharmaceutical wholesalers in one trusted procurement workspace.</p><form onSubmit={authMode==='signin'?signIn:signUp}>{authMode==='signup'&&<label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your full name"/></label>}<label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@business.com"/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="tu-primary" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button></form><div className="tu-auth-switch">{authMode==='signin'?'New to Tuuza?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'Create an account':'Sign in'}</button></div><div className="tu-auth-foot"><ShieldCheck size={15}/> Business verification is performed by Tuuza and does not imply regulatory endorsement.</div></div>{message&&<div className="tu-toast">{message}</div>}</div>
 
