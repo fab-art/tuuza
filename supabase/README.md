@@ -45,3 +45,7 @@ The dedicated project currently records these migrations in Supabase:
 
 - Security: leaked-password protection is disabled in Supabase Auth. Enable it in the Supabase Dashboard under Authentication password/security settings before production.
 - Performance: duplicate permissive SELECT policies were consolidated; the remaining unused-index notices are expected while the demo tables are empty and should be reviewed after representative traffic.
+
+## Database smoke checks
+
+`tests/security_smoke.sql` contains read-only structural assertions for RLS coverage, anonymous RPC restrictions, required authenticated RPC grants, private verification storage, business identity/verification triggers and duplicate SELECT policies. It has been executed successfully against the dedicated Tuuza project. It is not yet part of GitHub Actions because CI does not have a separate disposable Supabase database configured. Do not point tests at production or run data-mutating tests against the demo project.
