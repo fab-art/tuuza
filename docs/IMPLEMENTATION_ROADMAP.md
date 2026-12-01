@@ -17,6 +17,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Add CI checks: install, typecheck, unit tests, build.
 - [x] Add Vitest and buyer-order permission/procurement-cart unit tests.
 - [x] Add GitHub Actions typecheck, test and build workflow.
+- [x] Add and execute Supabase structural security smoke assertions.
 
 ## Phase 1 — Product shell and navigation
 
