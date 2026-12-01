@@ -43,7 +43,7 @@ The dedicated project currently records these migrations in Supabase:
 
 ## Current advisor findings
 
-- Security: leaked-password protection is disabled in Supabase Auth. Enable it in the Supabase Dashboard under Authentication password/security settings before production.
+- Security: leaked-password protection is disabled in Supabase Auth. Supabase documents this feature as Pro Plan and above. If the project remains on a Free plan, this warning cannot be cleared through the dashboard; decide on a plan upgrade or an alternative password-screening control before production.
 - Performance: duplicate permissive SELECT policies were consolidated; the remaining unused-index notices are expected while the demo tables are empty and should be reviewed after representative traffic.
 
 ## Database smoke checks
