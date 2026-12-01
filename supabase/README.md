@@ -26,9 +26,9 @@ The dedicated project currently records these migrations in Supabase:
 | 20261130130507 | require_verified_wholesalers_for_buyer_visibility |
 | 20261130130924 | reserve_stock_and_enforce_order_transitions |
 | 20261130130953 | restrict_demo_payment_and_paid_order_cancellation |
-| 20261130131026 | protect_verified_business_identity |
+| 20261130131026 | protect_verified_business_identity |\n| 20261201055010 | support_multi_line_currency_safe_supplier_orders |\n| 20261201055202 | consolidate_review_rls_and_index_admin_grants |
 
-**Important:** The SQL was applied directly to the dedicated Supabase project through the connected Supabase integration. This index is not a substitute for checked-in migration SQL. Export and commit the complete SQL bodies before provisioning another environment or running a migration reset. Do not run a reset against this project.
+**Important:** The SQL was applied directly to the dedicated Supabase project through the connected Supabase integration. The remote migration history currently records 17 versions, but the complete SQL bodies are not yet checked into this repository. Do not run a reset, `db push`, or provision another environment from this partial repository history. Export and commit a full, ordered baseline plus subsequent migration SQL before doing so. Do not run a reset against this project.
 
 ## Security boundaries
 
@@ -38,3 +38,4 @@ The dedicated project currently records these migrations in Supabase:
 - Only verified pharmacies can see offers from verified wholesalers and place orders.
 - Order totals, price snapshots, stock reservation, order transitions and demo payment events are server-authoritative.
 - Demo payment records explicitly state that no funds were transferred.
+\n## Current advisor findings\n\n- Security: leaked-password protection is disabled in Supabase Auth. Enable it in the Supabase Dashboard under Authentication password/security settings before production.\n- Performance: duplicate permissive SELECT policies were consolidated; the remaining unused-index notices are expected while the demo tables are empty and should be reviewed after representative traffic.\n
