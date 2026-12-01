@@ -75,6 +75,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Buyer-side cancellation rules.
 - [x] Cart grouped by supplier and currency with separate supplier order submissions.
 - [x] Server-side currency consistency checks and stock reservation.
+- [x] Hide expired offers and reject them again during server-side order creation.
 - [x] Restore reserved stock after eligible rejection/cancellation.
 - [ ] Partial acceptance and fulfilment.
 - [ ] Buyer approval for substitutions or price changes.
