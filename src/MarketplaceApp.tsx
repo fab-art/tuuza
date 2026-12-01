@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { canCancelOrder, canRecordDemoPayment } from './lib/order-permissions'
 import { groupCartBySupplierAndCurrency, validateCartLine } from './lib/procurement-cart'
+import { normalizeOtp, validateEmailOtp } from './lib/email-otp'
 import { Search, Store, Package, ClipboardList, Users, ShieldCheck, Megaphone, Plus, LogOut, Building2, CheckCircle2, Clock3, AlertTriangle, RefreshCw, ShoppingCart, Truck, CreditCard, Menu, X } from 'lucide-react'
 
 type Org = { id:string; name:string; organization_type:'pharmacy'|'wholesaler'; verification_status:string }
@@ -22,6 +23,8 @@ export default function MarketplaceApp(){
  const [busy,setBusy] = useState(false)
  const [message,setMessage] = useState('')
  const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
+ const [otpPending,setOtpPending] = useState(false)
+ const [emailOtp,setEmailOtp] = useState('')
  const [email,setEmail] = useState('')
  const [password,setPassword] = useState('')
  const [fullName,setFullName] = useState('')
@@ -96,8 +99,46 @@ export default function MarketplaceApp(){
  useEffect(()=>{if(session?.user?.id){db.rpc('is_platform_admin').then(({data})=>setIsPlatformAdmin(Boolean(data)))}},[db,session?.user?.id])
  useEffect(()=>{if(orgId)refresh()},[orgId,refresh])
 
- const signIn = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {error}=await db.auth.signInWithPassword({email,password});setBusy(false);if(error)notify(error.message)}
- const signUp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName},emailRedirectTo:window.location.origin}});setBusy(false);if(error)notify(error.message);else if(!data.session)notify('Account created. Check your email to confirm, then sign in.');else notify('Welcome to Tuuza. Create or join a business workspace.')}
+ const signIn = async(e:React.FormEvent)=>{
+   e.preventDefault();setBusy(true)
+   const {error}=await db.auth.signInWithPassword({email,password})
+   if(error){
+     if(error.code==='email_not_confirmed'||error.message.toLowerCase().includes('email not confirmed')){
+       const {error:otpError}=await db.auth.resend({type:'signup',email})
+       if(!otpError){setOtpPending(true);setEmailOtp('');notify('Your email is not confirmed. We sent a six-digit confirmation code.')}
+       else notify(otpError.message)
+     }else notify(error.message)
+   }
+   setBusy(false)
+ }
+ const signUp = async(e:React.FormEvent)=>{
+   e.preventDefault();setBusy(true)
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}})
+   setBusy(false)
+   if(error){notify(error.message);return}
+   if(!data.session){setOtpPending(true);setEmailOtp('');notify('We sent a six-digit confirmation code to your email. Enter it below to activate your account.')}
+   else notify('Welcome to Tuuza. Create or join a business workspace.')
+ }
+ const verifyEmailOtp = async(e:React.FormEvent)=>{
+   e.preventDefault()
+   const code=normalizeOtp(emailOtp)
+   const issue=validateEmailOtp(code)
+   if(issue){notify(issue);return}
+   setBusy(true)
+   const {data,error}=await db.auth.verifyOtp({email:email.trim(),token:code,type:'email'})
+   setBusy(false)
+   if(error){notify(error.message);return}
+   if(data.session)setSession(data.session)
+   setOtpPending(false);setEmailOtp('')
+   notify('Email confirmed. Your Tuuza account is ready.')
+ }
+ const resendEmailOtp = async()=>{
+   if(!email.trim()){notify('Enter your email address first.');return}
+   setBusy(true)
+   const {error}=await db.auth.resend({type:'signup',email:email.trim()})
+   setBusy(false)
+   if(error)notify(error.message);else{setEmailOtp('');notify('A new six-digit confirmation code has been sent.')}
+ }
  const createOrg = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);const {data,error}=await db.rpc('create_organization',{p_name:orgName,p_legal_name:orgName,p_type:orgType,p_registration_number:registrationNo,p_business_email:businessEmail||email,p_business_phone:phone,p_address:address,p_district:district});setBusy(false);if(error)notify(error.message);else{await loadWorkspace(session.user.id);setOrgId(data);notify('Business workspace created. Submit verification when ready.')}}
  const signOut = async()=>{await db.auth.signOut();setTab('Overview')}
  const seedCatalogue = async()=>{
@@ -229,7 +270,7 @@ export default function MarketplaceApp(){
  }
  const filteredOffers=useMemo(()=>offers.filter(o=>(!o.expires_on||o.expires_on>=new Date().toISOString().slice(0,10))&&[o.medicine?.generic_name,o.medicine?.brand_name,o.medicine?.strength,o.wholesaler?.name].join(' ').toLowerCase().includes(query.toLowerCase())),[offers,query])
 
- if(!session)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card"><div className="tu-kicker">RWANDA'S PHARMACEUTICAL MARKETPLACE</div><h1>{authMode==='signin'?'Welcome back':'Create your account'}<i>.</i></h1><p>Connect verified pharmacies and pharmaceutical wholesalers in one trusted procurement workspace.</p><form onSubmit={authMode==='signin'?signIn:signUp}>{authMode==='signup'&&<label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your full name"/></label>}<label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@business.com"/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="tu-primary" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button></form><div className="tu-auth-switch">{authMode==='signin'?'New to Tuuza?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'Create an account':'Sign in'}</button></div><div className="tu-auth-foot"><ShieldCheck size={15}/> Business verification is performed by Tuuza and does not imply regulatory endorsement.</div></div>{message&&<div className="tu-toast">{message}</div>}</div>
+ if(!session)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card"><div className="tu-kicker">RWANDA'S PHARMACEUTICAL MARKETPLACE</div>{otpPending?<><h1>Check your email<i>.</i></h1><p>We sent a six-digit confirmation code to <b>{email}</b>. Enter the code to verify your email and activate your Tuuza account.</p><form onSubmit={verifyEmailOtp}><label>Email confirmation code<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" maxLength={8} value={emailOtp} onChange={e=>setEmailOtp(e.target.value)} placeholder="000000" aria-label="Six-digit email confirmation code"/></label><button className="tu-primary" disabled={busy}>{busy?'Verifying…':'Verify email'}</button></form><div className="tu-auth-switch"><button disabled={busy} onClick={resendEmailOtp}>Resend code</button><span> · </span><button disabled={busy} onClick={()=>{setOtpPending(false);setEmailOtp('');setAuthMode('signin')}}>Back to sign in</button></div></>:<><h1>{authMode==='signin'?'Welcome back':'Create your account'}<i>.</i></h1><p>Connect verified pharmacies and pharmaceutical wholesalers in one trusted procurement workspace.</p><form onSubmit={authMode==='signin'?signIn:signUp}>{authMode==='signup'&&<label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Your full name"/></label>}<label>Work email<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@business.com"/></label><label>Password<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label><button className="tu-primary" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button></form><div className="tu-auth-switch">{authMode==='signin'?'New to Tuuza?':'Already have an account?'} <button onClick={()=>setAuthMode(authMode==='signin'?'signup':'signin')}>{authMode==='signin'?'Create an account':'Sign in'}</button></div></>}<div className="tu-auth-foot"><ShieldCheck size={15}/> Business verification is performed by Tuuza and does not imply regulatory endorsement.</div></div>{message&&<div className="tu-toast">{message}</div>}</div>
 
  if(!memberships.length)return <div className="tu-auth"><div className="tu-auth-brand"><div className="tu-logo">T</div><span>TUUZA</span></div><div className="tu-auth-card tu-org-card"><div className="tu-kicker">BUSINESS ONBOARDING</div><h1>Set up your workspace<i>.</i></h1><p>Register the pharmacy or wholesaler business that you represent. You can add staff and configure access after setup.</p><form onSubmit={createOrg}><label>Business name<input required value={orgName} onChange={e=>setOrgName(e.target.value)} placeholder="Registered or trading name"/></label><label>Business type<select value={orgType} onChange={e=>setOrgType(e.target.value as any)}><option value="pharmacy">Retail pharmacy</option><option value="wholesaler">Pharmaceutical wholesaler / distributor</option></select></label><label>Registration number<input value={registrationNo} onChange={e=>setRegistrationNo(e.target.value)} placeholder="Business registration / licence reference"/></label><label>Business email<input type="email" value={businessEmail} onChange={e=>setBusinessEmail(e.target.value)} placeholder={email}/></label><label>Phone<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+250…"/></label><label>District<input required value={district} onChange={e=>setDistrict(e.target.value)}/></label><label>Business address<input value={address} onChange={e=>setAddress(e.target.value)}/></label><button className="tu-primary" disabled={busy}>{busy?'Creating workspace…':'Create business workspace'}</button></form><button className="tu-link" onClick={signOut}>Sign out</button></div>{message&&<div className="tu-toast">{message}</div>}</div>
 
