@@ -15,7 +15,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Confirm Vercel preview build passes TypeScript and production bundling.
 - [ ] Export and commit reproducible migration SQL bodies to the repository (a tracking index exists in `supabase/README.md`).
 - [ ] Add CI checks: install, typecheck, unit tests, build.
-- [ ] Add automated test framework and initial smoke tests.
+- [x] Add Vitest and buyer-order permission/procurement-cart unit tests.\n- [x] Add GitHub Actions typecheck, test and build workflow.
 
 ## Phase 1 — Product shell and navigation
 
@@ -71,7 +71,7 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [x] Enforce valid order status transitions and prevent demo payment before supplier acceptance.
 - [x] Wholesaler order inbox and accept/reject/process/dispatch/deliver actions.
 - [x] Buyer-side cancellation rules.
-- [ ] Cart grouped by supplier and multi-supplier order splitting.
+- [x] Cart grouped by supplier and currency with separate supplier order submissions.\n- [x] Server-side currency consistency checks and stock reservation.\n- [x] Restore reserved stock after eligible rejection/cancellation.
 - [ ] Partial acceptance and fulfilment.
 - [ ] Buyer approval for substitutions or price changes.
 - [ ] Full order timeline, audit log UI and notifications.
@@ -99,9 +99,9 @@ Build in vertical slices on feature branches. Keep main deployable. Every behavi
 - [ ] Pharmacy procurement analytics.
 - [ ] Wholesaler order analytics.
 - [ ] Platform operations dashboard.
-- [ ] Playwright end-to-end tests.
+- [ ] Playwright end-to-end tests and mobile browser acceptance review.
 - [ ] k6 load tests in controlled preview/staging environment.
-- [x] Supabase security advisor: no current security lints.
+- [ ] Enable Supabase leaked-password protection (security advisor warning).\n- [x] Consolidate duplicate permissive read policies and index platform-admin grant references.
 - [x] Supabase health advisor: no current health lints.
 - [ ] Resolve remaining npm audit findings.
 - [ ] Backup and restore rehearsal.
