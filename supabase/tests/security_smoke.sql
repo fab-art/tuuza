@@ -38,6 +38,10 @@ begin
     raise exception 'Verification document bucket must remain private';
   end if;
 
+  if position('expires_on' in pg_get_functiondef(to_regprocedure('private.create_procurement_order(uuid,uuid,jsonb,text)'))) = 0 then
+    raise exception 'Order creation does not reject expired supplier offers';
+  end if;
+
   if not exists (
     select 1 from pg_trigger
     where tgname='protect_business_identity' and not tgisinternal
