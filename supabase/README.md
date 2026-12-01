@@ -50,3 +50,11 @@ The dedicated project currently records these migrations in Supabase:
 ## Database smoke checks
 
 `tests/security_smoke.sql` contains read-only structural assertions for RLS coverage, anonymous RPC restrictions, required authenticated RPC grants, private verification storage, business identity/verification triggers and duplicate SELECT policies. It has been executed successfully against the dedicated Tuuza project. It is not yet part of GitHub Actions because CI does not have a separate disposable Supabase database configured. Do not point tests at production or run data-mutating tests against the demo project.
+
+## Email confirmation by OTP
+
+The Vite app now prompts for a six-digit email confirmation code after signup. If a user tries to sign in before confirming their email, Tuuza requests a fresh signup code and opens the same verification screen. Codes are checked with Supabase Auth `verifyOtp({ email, token, type: 'email' })`; resend uses `auth.resend({ type: 'signup', email })`.
+
+**Required hosted-project setting:** Supabase does not expose Auth email-template configuration through the connected Supabase tools. In the Supabase Dashboard for the dedicated Tuuza project, open Authentication → Email Templates → Confirm signup and replace the template body with [the Tuuza OTP template](../docs/supabase-confirm-signup-otp-template.html). The template must include `{{ .Token }}` (not only `{{ .ConfirmationURL }}`). Save the template. Keep email confirmations enabled.
+
+The app code alone cannot force Supabase to send a code: until the hosted Confirm signup template is changed, Supabase may continue sending a confirmation link. Test by registering with an address you control and entering the delivered six-digit code. Do not commit SMTP credentials or service-role keys.
