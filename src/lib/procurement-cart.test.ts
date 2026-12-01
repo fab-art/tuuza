@@ -34,6 +34,14 @@ describe('validateCartLine', () => {
   it('prevents ordering more than currently available stock', () => {
     expect(validateCartLine(line({ quantity: 21 }))).toMatch(/available stock/)
   })
+
+  it('rejects expired supplier stock', () => {
+    expect(validateCartLine(line({ expiresOn: '2026-11-30' }), '2026-12-01')).toMatch(/expired/)
+  })
+
+  it('accepts stock that expires today or later', () => {
+    expect(validateCartLine(line({ expiresOn: '2026-12-01' }), '2026-12-01')).toBeNull()
+  })
 })
 
 describe('groupCartBySupplierAndCurrency', () => {
