@@ -51,7 +51,7 @@ For email-confirmation sign-up, configure Supabase Authentication → URL Config
 - Shared medicine catalogue import from the existing 2,612-row working-reference dataset, preserving source provenance and marking every imported record unverified.
 - Wholesaler-specific price, stock and minimum-order offers.
 - Marketplace search and supplier offer visibility for verified pharmacies.
-- Server-side order creation with price snapshots, minimum-order and stock validation.
+- Multi-line procurement cart with automatic order splitting by wholesaler and currency.\n- Server-side order creation with price snapshots, minimum-order, currency-consistency and stock validation.\n- Atomic stock reservation on order submission and stock restoration on eligible rejection/cancellation.
 - Wholesaler order processing actions and buyer cancellation rules.
 - Demo payment confirmation events that explicitly record that no funds were transferred.
 - Wholesaler product announcements for verified pharmacy audiences.
@@ -89,11 +89,11 @@ The blue Tuuza Verified state is a Tuuza marketplace trust check. It is not a re
 ## Remaining work before production
 
 - Add reproducible local Supabase migration files and CI workflows.
-- Add automated unit, RLS tenant-isolation and end-to-end tests.
+- Add automated RLS tenant-isolation and browser end-to-end tests.\n- Configure Supabase leaked-password protection (currently flagged by the security advisor).
 - Configure Supabase Auth site/redirect URLs.
 - Assign the founder's registered Tuuza account as a platform reviewer.
 - Complete live browser/mobile acceptance tests with separate pharmacy and wholesaler demo accounts.
-- Add multi-line cart and multi-supplier order splitting, partial fulfilment, buyer-approved substitutions and order notifications.
+- Add partial fulfilment, buyer-approved substitutions and order notifications.\n- Add idempotency keys for retries and concurrent order submission.
 - Add invoice/order documents and operational analytics.
 - Resolve the three moderate npm audit findings before production release.
 - Perform backup/restore rehearsal and independent security review.
