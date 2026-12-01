@@ -47,7 +47,7 @@ begin
 
   if not exists (
     select 1 from pg_trigger
-    where tgname='prevent_business_self_verification' and not tgisinternal
+    where tgname='protect_business_verification_state' and not tgisinternal
   ) then
     raise exception 'Self-verification prevention trigger is missing';
   end if;
