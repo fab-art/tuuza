@@ -29,8 +29,9 @@ The dedicated project currently records these migrations in Supabase:
 | 20261130131026 | protect_verified_business_identity |
 | 20261201055010 | support_multi_line_currency_safe_supplier_orders |
 | 20261201055202 | consolidate_review_rls_and_index_admin_grants |
+| 20261201060307 | block_expired_supplier_offer_orders |
 
-**Important:** The SQL was applied directly to the dedicated Supabase project through the connected Supabase integration. The remote migration history currently records 17 versions, but the complete SQL bodies are not yet checked into this repository. Do not run a reset, `db push`, or provision another environment from this partial repository history. Export and commit a full, ordered baseline plus subsequent migration SQL before doing so. Do not run a reset against this project.
+**Important:** The SQL was applied directly to the dedicated Supabase project through the connected Supabase integration. The remote migration history currently records 18 versions, but the complete SQL bodies are not yet checked into this repository. Do not run a reset, `db push`, or provision another environment from this partial repository history. Export and commit a full, ordered baseline plus subsequent migration SQL before doing so. Do not run a reset against this project.
 
 ## Security boundaries
 
