@@ -12,6 +12,7 @@ export type FieldCandidate = {
   value: string | null
   confidence: number
   evidence_source_ids: string[]
+  evidence_quotes: string[]
   rationale: string
 }
 
@@ -56,6 +57,7 @@ export function evaluateMedicineField(
     return { allowed: false, reason: 'Confidence is below the autonomous publication threshold (98.5%).' }
   }
   if (!candidate.evidence_source_ids.length) return { allowed: false, reason: 'No field-level evidence source was cited.' }
+  if (!Array.isArray(candidate.evidence_quotes) || candidate.evidence_quotes.length === 0) return { allowed: false, reason: 'No verbatim evidence quote was supplied.' }
 
   const cited = candidate.evidence_source_ids.map(id => sources.find(source => source.id === id))
   if (cited.some(source => !source)) return { allowed: false, reason: 'One or more cited evidence records are missing.' }
@@ -69,6 +71,12 @@ export function evaluateMedicineField(
   if (valid.some(source => !source.field_scope.includes(field))) {
     return { allowed: false, reason: 'At least one cited source is not scoped to this field.' }
   }
+  const normalise = (text: string) => text.toLocaleLowerCase().replace(/\\s+/g, ' ').trim()
+  const quoteSupported = candidate.evidence_quotes.some(quote => {
+    const q = typeof quote === 'string' ? normalise(quote) : ''
+    return q.length >= 12 && valid.some(source => source.field_scope.includes(field) && normalise(source.evidence_text).includes(q))
+  })
+  if (!quoteSupported) return { allowed: false, reason: 'No verbatim evidence quote could be matched to the cited source extract.' }
   if (field === 'atc_code') {
     if (!/^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$/.test(value)) {
       return { allowed: false, reason: 'ATC code does not match the WHO seven-character format.' }
