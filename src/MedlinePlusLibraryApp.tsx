@@ -63,7 +63,7 @@ export default function MedlinePlusLibraryApp(){
  }
  useEffect(()=>{if(view==='directory'){setDirectoryOffset(0);void loadDirectory(true)}},[view,directoryLetter,directoryQuery])
  const stats=useMemo(()=>({total:products.length,matched:products.filter(p=>p.medlineplus_match_status==='matched_exact').length,classified:products.filter(p=>isPublishedMedlinePlusClassification({medlineplus_category:p.medlineplus_category,medlineplus_category_status:p.medlineplus_category_status})||p.medlineplus_classification_status==='ai_classified').length,review:products.filter(p=>p.medlineplus_classification_status==='needs_review'||p.medlineplus_match_status==='needs_review').length}),[products])
- const localFiltered=useMemo(()=>localProducts.filter(p=>[p.generic_name,p.brand_name,p.strength,p.dosage_form,p.manufacturer].join(' ').toLowerCase().includes(query.toLowerCase())).filter(p=>letter==='All'||p.generic_name.toUpperCase().startsWith(letter)),[query,letter])
+ const localFiltered=useMemo(()=>localProducts.filter(p=>[p.generic_name,p.brand_name,p.strength,p.dosage_form,p.manufacturer].join(' ').toLowerCase().includes(query.toLowerCase())).filter(p=>letter==='All'||p.generic_name.toUpperCase().startsWith(letter)).filter(()=>category==='All').filter(()=>status==='All'||status==='unmatched'),[query,letter,category,status])
  const visibleProducts=sourceReady?products:localFiltered
  const activeProduct=selected
 
