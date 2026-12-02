@@ -44,7 +44,7 @@ const fieldRows: Array<[keyof Fields, string, string]> = [
 ]
 
 export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: { isPlatformAdmin: boolean; onNotify: (message: string) => void }) {
-  const db = supabase!
+  const db = supabase! as any
   const [isReviewer, setIsReviewer] = useState(false)
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
