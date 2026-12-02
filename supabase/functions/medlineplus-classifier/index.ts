@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
       const publishCategory = quoteSupported && Number.isFinite(confidence) && confidence >= 0.9 && approvedCategories.length > 0 && category !== "Other / Needs Review";
       const proposedDrugClass = typeof candidate.drug_class === "string" ? candidate.drug_class.trim().slice(0, 180) : "";
       const drugClass = proposedDrugClass && normalise(extract).includes(normalise(proposedDrugClass)) ? proposedDrugClass : null;
-      const therapeuticUses = Array.isArray(candidate.therapeutic_uses) ? candidate.therapeutic_uses.map((value: unknown) => String(value).trim()).filter((value: string) => value.length > 0 && value.length <= 240).slice(0, 3) : [];
+      const therapeuticUses = Array.isArray(candidate.therapeutic_uses) ? candidate.therapeutic_uses.map((value: unknown) => String(value).trim()).filter((value: string) => value.length > 0 && value.length <= 240 && normalise(extract).includes(normalise(value))).slice(0, 3) : [];
       const proposedMedicationType = candidate.medication_type;
       const medicationType = proposedMedicationType === "over_the_counter" && /over[- ]the[- ]counter|nonprescription/i.test(extract)
         ? "over_the_counter"
