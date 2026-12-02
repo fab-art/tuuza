@@ -31,3 +31,10 @@ MedlinePlus's public web service is search-based and returns health-topic record
 - https://medlineplus.gov/about/developers/webservices/
 - https://medlineplus.gov/xml.html
 - https://medlineplus.gov/about/using/usingcontent/
+
+
+## AI browse categorisation
+
+After exact directory matching, the separate `medlineplus-classifier` Edge Function reads the linked MedlinePlus drug monograph and proposes one browse category from the related-topic labels listed on MedlinePlus (for example antibiotics, diabetes medicines, blood pressure medicines, HIV medicines and pain relievers). The category is a Tuuza-generated navigation aid, not an official MedlinePlus or pharmacological taxonomy. It is stored with the exact supporting quote, rationale, model name and timestamp. A category is saved only when the quoted text is found in the fetched monograph and the model confidence threshold is met; otherwise the record is marked `needs_review`. This workflow does not write clinical monograph fields, WHO ATC codes, Rwanda registration status or pharmacist review metadata.
+
+The classifier processes at most five records per invocation and requires `OPENAI_API_KEY` in Supabase Edge Function secrets. It must be benchmarked on pharmacist-labelled samples before unattended production use.
