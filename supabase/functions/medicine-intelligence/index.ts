@@ -5,7 +5,7 @@ import {
   evaluateMedicineField,
   validateMedicineIdentity,
   isTrustedMedicineSourceUrl,
-} from "../../../src/lib/medicine-intelligence-policy.ts";
+} from "../_shared/medicine-intelligence-policy.ts";
 
 const VERSION = "tuuza-mi-v1";
 const MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-4.1-mini";
@@ -139,13 +139,8 @@ Deno.serve(async (req: Request) => {
       ]);
       if (medicineError || !medicine) throw new Error("MEDICINE_NOT_FOUND");
       if (sourceError) throw new Error("SOURCE_READ_FAILED");
-      const sources = (rawSources || []).filter((source: any) =>
-        isTrustedMedicineSourceUrl(source.source_url) && source.evidence_sha256 === source.evidence_text
-          ? false
-          : true,
-      );
       const verifiedSources = [];
-      for (const source of sources as any[]) {
+      for (const source of (rawSources || []) as any[]) {
         if (!isTrustedMedicineSourceUrl(source.source_url)) continue;
         if (await sha256(source.evidence_text) !== String(source.evidence_sha256).toLowerCase()) continue;
         verifiedSources.push(source);
