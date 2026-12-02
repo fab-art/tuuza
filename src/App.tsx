@@ -1,4 +1,4 @@
-import MarketplaceApp from './MarketplaceApp'
+import MedlinePlusLibraryApp from './MedlinePlusLibraryApp'
 import './marketplace.css'
 import React, {useDeferredValue,useEffect,useMemo,useRef,useState} from 'react'
 import {LayoutDashboard,Package,ClipboardList,FileText,Truck,ChartNoAxesCombined,Settings,Search,Bell,Plus,Download,Upload,Filter,MoreVertical,ChevronDown,Menu,X,ArrowUpRight,ArrowDownRight,AlertTriangle,PackageX,Boxes,Eye,Pencil,Trash2,Check,ShoppingCart,ShieldCheck,FileSpreadsheet,RefreshCw,Save,SearchCheck,Database} from 'lucide-react'
@@ -14,7 +14,7 @@ const makeId=()=>typeof crypto!=='undefined'&&'randomUUID' in crypto?crypto.rand
 const fmt=(n:number)=>new Intl.NumberFormat('en-RW',{maximumFractionDigits:2}).format(n)
 const nav=[['Overview',LayoutDashboard],['Products',Package],['Procurement',ClipboardList],['Suppliers',Truck],['Reports',ChartNoAxesCombined],['Settings',Settings]] as const
 export default function App(){
- if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY) return <MarketplaceApp />
+ return <MedlinePlusLibraryApp />
 
  const [page,setPage]=useState('Overview'),[mobileOpen,setMobileOpen]=useState(false)
  const [products,setProducts]=useState<Medicine[]>([]),[ready,setReady]=useState(false),[installEvt,setInstallEvt]=useState<InstallEvt|null>(null),[online,setOnline]=useState(navigator.onLine)
