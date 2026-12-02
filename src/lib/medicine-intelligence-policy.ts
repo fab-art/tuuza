@@ -1,1 +1,1 @@
-export * from '../../supabase/functions/_shared/medicine-intelligence-policy'
+export * from '../../supabase/functions/medicine-intelligence/policy'
