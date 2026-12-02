@@ -101,7 +101,7 @@ export default function MarketplaceApp(){
    return ()=>subscription.unsubscribe()
  },[db])
  useEffect(()=>{if(session?.user?.id)loadWorkspace(session.user.id);else{setMemberships([]);setOrgId('');setIsPlatformAdmin(false)}},[session?.user?.id,loadWorkspace])
- useEffect(()=>{if(session?.user?.id){db.rpc('is_platform_admin').then(({data})=>setIsPlatformAdmin(Boolean(data)));(db as any).rpc('is_medicine_information_reviewer').then(({data})=>setCanReviewMedicine(Boolean(data)))}else{setCanReviewMedicine(false)}},[db,session?.user?.id])
+ useEffect(()=>{if(session?.user?.id){db.rpc('is_platform_admin').then(({data})=>setIsPlatformAdmin(Boolean(data)));(db as any).rpc('is_medicine_information_reviewer').then(({data}: {data:any})=>setCanReviewMedicine(Boolean(data)))}else{setCanReviewMedicine(false)}},[db,session?.user?.id])
  useEffect(()=>{if(orgId)refresh()},[orgId,refresh])
 
  const signIn = async(e:React.FormEvent)=>{
