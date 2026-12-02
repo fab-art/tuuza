@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateMedicineField, isTrustedMedicineSourceUrl, validateMedicineIdentity } from '../lib/medicine-intelligence-policy'
+import { evaluateMedicineField, isTrustedMedicineSourceUrl, validateMedicineIdentity } from '../medicine-intelligence-policy'
 
 const source = {
   id: 'source-1',
@@ -22,7 +22,7 @@ describe('Tuuza autonomous medicine publication policy', () => {
   it('holds clinical information unless supported by exact Rwanda product information', () => {
     const candidate = { value: 'Approved indication wording.', confidence: 0.999, evidence_source_ids: ['source-1'], rationale: 'Exact leaflet text.' }
     expect(evaluateMedicineField('approved_uses', candidate, [source]).allowed).toBe(true)
-    expect(evaluateMedicineField('contraindications', candidate, [{ ...source, jurisdiction: 'US' }]).allowed).toBe(false)
+    expect(evaluateMedicineField('contraindications', candidate, [{ ...source, jurisdiction: 'US', field_scope: ['contraindications'] }]).allowed).toBe(false)
     expect(evaluateMedicineField('approved_uses', candidate, [{ ...source, exact_product_match: false }]).allowed).toBe(false)
   })
 
