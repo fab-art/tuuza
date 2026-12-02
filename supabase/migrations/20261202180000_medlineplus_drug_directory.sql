@@ -6,9 +6,20 @@ alter table public.medicines
   add column if not exists medlineplus_drug_name text,
   add column if not exists medlineplus_drug_url text,
   add column if not exists medlineplus_category text,
+  add column if not exists medlineplus_category_status text not null default 'unclassified',
+  add column if not exists medlineplus_category_evidence_quote text,
+  add column if not exists medlineplus_category_rationale text,
+  add column if not exists medlineplus_classified_at timestamptz,
+  add column if not exists medlineplus_model text,
   add column if not exists medlineplus_match_status text not null default 'unmatched',
   add column if not exists medlineplus_match_confidence numeric,
   add column if not exists medlineplus_source_checked_at timestamptz;
+
+alter table public.medicines
+  drop constraint if exists medicines_medlineplus_category_status_check;
+alter table public.medicines
+  add constraint medicines_medlineplus_category_status_check
+  check (medlineplus_category_status in ('unclassified','ai_classified','needs_review'));
 
 alter table public.medicines
   drop constraint if exists medicines_medlineplus_match_status_check;
@@ -18,6 +29,8 @@ alter table public.medicines
 
 comment on column public.medicines.medlineplus_category is
   'AI-proposed browse category derived from the matched MedlinePlus drug monograph; must retain source provenance and remain distinct from WHO ATC and pharmacist review.';
+comment on column public.medicines.medlineplus_category is
+  'AI-generated Tuuza browse category selected from a controlled set of MedlinePlus topic labels, based on the matched MedlinePlus drug monograph; not an official MedlinePlus pharmacological taxonomy.';
 comment on column public.medicines.medlineplus_match_status is
   'Exact generic-name match to the MedlinePlus drug directory; aliases and fuzzy matches require manual review.';
 
