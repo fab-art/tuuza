@@ -51,11 +51,17 @@ export function selectBestSingleSupplier(
 
 export function medicineBrowseCategory(medicine: {
   medlineplusCategory?: string | null
+  medlineplus_category?: string | null
   therapeuticClass?: string | null
+  therapeutic_class?: string | null
   pharmacologicalClass?: string | null
+  pharmacological_class?: string | null
 }): string {
   return medicine.medlineplusCategory?.trim()
+    || medicine.medlineplus_category?.trim()
     || medicine.therapeuticClass?.trim()
+    || medicine.therapeutic_class?.trim()
     || medicine.pharmacologicalClass?.trim()
+    || medicine.pharmacological_class?.trim()
     || 'Category mapping pending'
 }
