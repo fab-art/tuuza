@@ -1,6 +1,14 @@
-# TUUZA Pharmacy PWA
+# TUUZA — Pharmaceutical Marketplace
 
-Responsive Vite + React + TypeScript Progressive Web App, styled after the supplied Pharmly-inspired design. Includes the supplied Rwanda FDA October 2026 working-reference workbook as a bundled searchable medicine library. **This version intentionally has no Supabase or backend integration.**
+Tuuza is a Rwanda-focused B2B marketplace connecting verified retail pharmacies with verified pharmaceutical wholesalers and distributors. It builds on the original pharmacy PWA and adds shared business workspaces, supplier offers, procurement orders and internal business verification.
+
+## Current delivery state
+
+- **Frontend:** Vite + React + TypeScript, deployed to Vercel.
+- **Database and authentication:** dedicated Supabase project in EU West (Ireland).
+- **Preview:** [Open the marketplace preview](https://tuuza-git-feat-tuuza-marketplace-foundation-fab-arts-projects.vercel.app).
+- **Production:** the existing production domain remains on the original local-first application. The marketplace has not been promoted to production.
+- **Demo constraints:** use synthetic business data and synthetic verification documents only. Payments are simulated; no funds are transferred.
 
 ## Run locally
 
@@ -16,44 +24,80 @@ npm run build
 npm run preview
 ```
 
-## Deploy to Vercel
+Node.js: 20–24.
 
-1. Push this project folder to a Git repository.
-2. Import the repository in Vercel.
-3. Select the **Vite** framework preset. Build command: `npm run build`; output directory: `dist`.
-4. Deploy. `vercel.json` adds SPA fallback rewrites (extension-less paths only, so `sw.js`, the manifest and assets are never rewritten) and cache headers (`sw.js` always revalidated, `/assets/*` immutable).
+## Environment variables
 
-Requires Node 18.18+. `xlsx` is installed from the SheetJS CDN tarball (the npm `xlsx@0.18.5` release has known security advisories); the install step needs outbound access to `cdn.sheetjs.com`, which Vercel allows.
+Set these in Vercel Preview and Development environments:
 
-## What's implemented
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (Supabase publishable key)
 
-- Responsive desktop/mobile navigation and dashboard.
-- Bundled medicine library from the workbook's `Products` sheet (2,612 source rows, 14 source fields preserved, plus provenance and verification flag).
-- Search across brand, generic, strength, dosage form, registration number, manufacturer and agent.
-- Product add/edit/deactivate, stock/reorder threshold fields and verification status.
-- XLSX/CSV import, duplicate-aware append, CSV exports and basic operational reports.
-- Supplier directory (basic add/remove).
-- Draft requisitions from selected products, editable status and CSV export.
-- Installable PWA: manifest with 192/512/maskable PNG icons, apple-touch-icon, auto-updating service worker.
-- Local persistence using IndexedDB (catalogue) and `localStorage` (suppliers, requisitions).
-- Offline support via a precaching service worker; in-app install button and offline indicator.
+The public publishable key is intended for browser use and is constrained by PostgreSQL RLS. **Never put a Supabase service-role key in a `VITE_*` variable or client bundle.** Production environment variables are intentionally not configured until production cutover is approved.
 
-## Storage limitation
+For email-confirmation sign-up, configure Supabase Authentication → URL Configuration:
+- Site URL: the stable Vercel preview branch URL.
+- Additional redirect URL: the preview branch URL and, before production cutover, the production domain.
 
-All changes are stored in the current browser on the current device. They are not shared between users or devices, and clearing browser data can remove locally stored changes. Export regular backups. No account authentication, remote database, or server synchronization is included in this version.
+## Marketplace capabilities implemented
 
-Quotation OCR, editable quotation line persistence, alias approval, price comparison, supplier allocation, PDF purchasing documents, stock movement audit workflow and automated backups are not yet implemented. The Quotations screen identifies this limitation rather than implying those features work.
+- Email/password sign-up, sign-in and sign-out.
+- Pharmacy and wholesaler business onboarding.
+- Organization membership and role-based staff access.
+- Staff assignment by email for users who have already registered.
+- Pharmacy/wholesaler verification submission with private document and specimen-stamp storage.
+- Internal platform-review workflow; only platform reviewers can approve or reject a business.
+- A Tuuza Verified state that represents Tuuza's own review only, not Rwanda FDA endorsement.
+- Shared medicine catalogue import from the existing 2,612-row working-reference dataset, preserving source provenance and marking every imported record unverified.
+- Wholesaler-specific price, stock and minimum-order offers.
+- Marketplace search and supplier offer visibility for verified pharmacies.
+- Multi-line procurement cart with automatic order splitting by wholesaler and currency.
+- Server-side order creation with price snapshots, minimum-order, currency-consistency and stock validation.
+- Atomic stock reservation on order submission and stock restoration on eligible rejection/cancellation.
+- Wholesaler order processing actions and buyer cancellation rules.
+- Demo payment confirmation events that explicitly record that no funds were transferred.
+- Wholesaler product announcements for verified pharmacy audiences.
+- Private Supabase Storage bucket for verification files, with organization and platform-review access policies.
+- PostgreSQL Row Level Security on all business tables and restricted database functions for privileged transactions.
 
-The supplied spreadsheet is treated as a **working reference register**, not independently verified regulatory truth. All imported records start with `source-imported-unverified`. Do not infer that missing information means a product is unregistered. Verify registration status with the current official source before making regulatory or purchasing decisions.
+## Original pharmacy workspace
 
-The initial data set lives in `src/data/medicines.json` (about 1.5 MB). It is code-split and lazy-loaded on first run only; afterwards the catalogue is read from IndexedDB. Product edits are saved in IndexedDB (with a localStorage fallback); suppliers and requisitions use localStorage. Export regular backups.
+When Supabase environment variables are not configured, the original local-first pharmacy workspace remains available. It includes the medicine library, local stock and reorder thresholds, supplier directory, draft requisitions, XLSX/CSV import/export and offline PWA support.
 
-## Data import
+The local workspace stores its data in the current browser and device. It does not synchronize between users or devices.
 
-- The bundled catalogue is loaded from the workbook's `Products` sheet.
-- The import dialog accepts XLSX, XLS and CSV. Column headers such as `Generic Name`, `Brand Name`, `Registration No.`, `Strength`, `Dosage Form`, `Pack Size`, `Manufacturer`, `Country`, `MAH / Local Agent`, `Reg. Date`, and `Expiry Date` are recognized.
-- Existing matching registration/name/strength combinations are skipped when importing. Review the result after import.
+## Verification and regulatory boundary
 
-## Security and clinical-data boundaries
+The bundled Rwanda FDA workbook is a **working-reference dataset**, not independently verified regulatory truth. Records remain unverified until checked against the current official source. Do not infer that missing information means a product is unregistered.
 
-No patient data is required. Product matching and registration verification are not automated claims. This release does not make therapeutic substitution recommendations or send purchase orders to suppliers.
+The blue Tuuza Verified state is a Tuuza marketplace trust check. It is not a regulatory licence, Rwanda FDA certification or endorsement, and it does not replace statutory licensing.
+
+## Demo data and privacy
+
+- Use fictitious pharmacies, wholesalers, staff, licence references and sample documents.
+- Do not upload actual pharmacy licences, professional credentials, business stamps, patient records, prescriptions or payment details to the demo.
+- No payment gateway, wallet, funds custody or real settlement is connected.
+- Real verification documents and production onboarding require a separate privacy, retention, access-control and malware-scanning review.
+
+## Build and deployment
+
+- Vercel framework: Vite.
+- Build command: `npm run build`.
+- Output directory: `dist`.
+- Feature branch: `feat/tuuza-marketplace-foundation`.
+- The preview build currently passes `tsc -b` and `vite build`.
+- Do not merge to `main` or promote to the production domain until end-to-end tests, auth redirect configuration, platform-admin assignment, mobile review and owner approval are complete.
+
+## Remaining work before production
+
+- Add reproducible local Supabase migration files and CI workflows.
+- Add automated RLS tenant-isolation and browser end-to-end tests.
+- Configure Supabase leaked-password protection (currently flagged by the security advisor).
+- Configure Supabase Auth site/redirect URLs.
+- Assign the founder's registered Tuuza account as a platform reviewer.
+- Complete live browser/mobile acceptance tests with separate pharmacy and wholesaler demo accounts.
+- Add partial fulfilment, buyer-approved substitutions and order notifications.
+- Add idempotency keys for retries and concurrent order submission.
+- Add invoice/order documents and operational analytics.
+- Resolve the three moderate npm audit findings before production release.
+- Perform backup/restore rehearsal and independent security review.
