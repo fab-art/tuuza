@@ -57,7 +57,7 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
   const [active, setActive] = useState(true)
 
   useEffect(() => {
-    db.rpc('is_medicine_information_reviewer').then(({ data, error }) => {
+    db.rpc('is_medicine_information_reviewer').then(({ data, error }: { data: any; error: any }) => {
       if (error) onNotify('Could not check medicine reviewer access: ' + error.message)
       else setIsReviewer(Boolean(data))
     })
