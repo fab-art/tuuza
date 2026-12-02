@@ -71,7 +71,7 @@ export function evaluateMedicineField(
   if (valid.some(source => !source.field_scope.includes(field))) {
     return { allowed: false, reason: 'At least one cited source is not scoped to this field.' }
   }
-  const normalise = (text: string) => text.toLocaleLowerCase().replace(/\\s+/g, ' ').trim()
+  const normalise = (text: string) => text.toLocaleLowerCase().replace(/\s+/g, ' ').trim()
   const quoteSupported = candidate.evidence_quotes.some(quote => {
     const q = typeof quote === 'string' ? normalise(quote) : ''
     return q.length >= 12 && valid.some(source => source.field_scope.includes(field) && normalise(source.evidence_text).includes(q))
