@@ -300,3 +300,15 @@
 @media(max-width:1250px){.tu-shop-layout{grid-template-columns:185px minmax(0,1fr)}.tu-po-summary{grid-column:1/-1;position:static}.tu-po-lines{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none}.tu-po-line{padding:10px}.tu-po-supplier-groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.tu-shop-hero{grid-template-columns:1fr;padding:24px}.tu-shop-hero-art{display:none}.tu-shop-toolbar{align-items:stretch;flex-direction:column}.tu-shop-trust{justify-content:flex-start}.tu-shop-layout{grid-template-columns:1fr}.tu-category-rail{position:static;max-height:none;display:flex;gap:5px;overflow-x:auto;align-items:center;padding:10px}.tu-category-rail-title,.tu-category-source{display:none}.tu-category-rail>button{width:auto;flex:0 0 auto;white-space:nowrap}.tu-category-rail>button>span:last-child{margin-left:3px}.tu-po-summary{grid-column:auto}.tu-po-lines{grid-template-columns:1fr}}
 @media(max-width:560px){.tu-shop-hero{padding:20px;border-radius:15px}.tu-shop-hero h1{font-size:27px}.tu-shop-hero p{font-size:10px}.tu-shop-hero-actions{gap:10px}.tu-shop-hero-actions>span{font-size:8px}.tu-product-grid{grid-template-columns:1fr}.tu-product-card{display:grid;grid-template-columns:92px minmax(0,1fr)}.tu-product-visual{height:100%;min-height:210px;flex-direction:column}.tu-product-form,.tu-product-availability{left:5px;right:5px;max-width:calc(100% - 10px);text-align:center}.tu-product-form{top:8px}.tu-product-availability{top:auto;bottom:8px}.tu-product-content{padding:11px}.tu-product-supply b{font-size:14px}.tu-shop-toolbar .tu-search{width:100%}.tu-shop-toolbar .tu-search span{display:none}.tu-medlineplus-controls{align-items:stretch;flex-direction:column}.tu-medlineplus-controls select,.tu-medlineplus-controls button{width:100%}}
+
+.tu-medicine-medlineplus{display:flex;gap:9px;align-items:flex-start;padding:12px;margin-top:12px;border:1px solid #e4ece5;background:#f7faf6;border-radius:9px;color:#527360}
+.tu-medicine-medlineplus>svg{flex:0 0 auto;margin-top:2px}
+.tu-medicine-medlineplus>div{display:grid;gap:4px}
+.tu-medicine-medlineplus b{font-size:10px;color:#355d48}
+.tu-medicine-medlineplus span,.tu-medicine-medlineplus small{font-size:9px;line-height:1.5;color:#829187}
+.tu-medicine-medlineplus a{font-size:9px;color:#347b5b;text-decoration:none;font-weight:700}
+.tu-medicine-medlineplus small{padding-top:3px}
+.tu-pending-activation{background:#fff8eb;color:#9b762f}
+.tu-pending-activation small{max-width:700px;line-height:1.6;color:#8f7c59}
+.tu-load-more{display:block;margin:12px auto 28px;padding:10px 18px;border:1px solid #dce7dc;border-radius:9px;background:#fff;color:#3e6a53;font-size:10px;font-weight:700;cursor:pointer}
+.tu-load-more:hover{background:#eef5ec}
