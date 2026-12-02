@@ -24,14 +24,21 @@ Use the source that answers the specific field; do not treat one reference as au
 - Use neutral language and preserve meaningful source qualifications such as age restrictions, route, renal/hepatic considerations and formulation limitations.
 - Do not add dosage recommendations or individual patient advice in this catalogue.
 
-## Review and audit
+## Autonomous AI processing and publication controls
 
-- Every publication requires a traceable source reference (issuer, document title, version/date and URL or stable reference).
-- Only users nominated by a Tuuza platform administrator may publish medicine information. Qualification and professional registration reference are recorded for the reviewer.
-- Each save records the reviewer, timestamp, source and before/after field snapshots in `medicine_information_audit`.
-- A platform administrator should periodically review reviewer access and deactivate access when it is no longer appropriate.
-- Corrections should be made by a new reviewed publication; do not erase or overwrite the audit history.
-- Clinical content should be independently checked by a suitably qualified pharmacist or other authorised professional before it is made available to marketplace users.
+Tuuza uses an autonomous AI worker to extract and classify medicine information. The AI does not require a pharmacist to approve every routine field, but it is not permitted to publish unsupported or ambiguous claims.
+
+- AI receives only evidence extracts registered against the exact catalogue medicine. The first implementation does not crawl the web or treat model memory as evidence.
+- Evidence URLs must use HTTPS and an allowlisted official domain. Evidence text is SHA-256 hashed at capture and rechecked by the worker.
+- Every source has an issuer, title, URL, version/date, jurisdiction, exact product/ingredient match attestation and field scope. An administrator must verify the source document and exact match before attesting. A SHA-256 digest protects extract integrity but does not authenticate the source or prove relevance.
+- Exact medicine identity must reach at least 99.5% model confidence with no conflicts. A field must reach at least 98.5% model confidence and cite valid evidence scoped to that field with a verbatim supporting quote. Model-reported confidence is a heuristic, not a calibrated probability; thresholds must be calibrated on a pharmacist-labelled benchmark before production.
+- ATC codes may be published only from the WHO ATC/DDD Index and must match the seven-character ATC format.
+- Product-specific clinical fields (mechanism, approved uses, contraindications, warnings, side effects, storage and counselling) require Rwanda FDA-approved product information for the exact product and Rwanda jurisdiction.
+- Non-Rwanda product information cannot autonomously publish clinical claims for the Rwanda catalogue. Ambiguous combination products, identity conflicts, low-confidence fields, missing evidence and unsupported claims are quarantined.
+- The AI cannot change product registration status, claim Rwanda FDA registration, recommend therapeutic substitution, generate dosage regimens or provide patient-specific advice.
+- Publication, before/after snapshots, model version, prompt version, source references and withheld-field reasons are written atomically to `medicine_intelligence_audit`. Audit records are not editable by marketplace users.
+- AI publication does not populate the human reviewer identity or mark a pharmacist as having reviewed the record. High-risk exceptions remain in the existing pharmacist review workflow.
+- A platform administrator manages evidence-source ingestion and access. Human reviewers remain available for exceptions, corrections and high-risk cases.
 
 ## Current catalogue state
 
