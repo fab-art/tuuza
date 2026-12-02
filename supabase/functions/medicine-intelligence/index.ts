@@ -146,12 +146,14 @@ Deno.serve(async (req: Request) => {
         verifiedSources.push(source);
       }
       if (!verifiedSources.length) {
-        await service.from("medicine_intelligence_jobs").update({
-          status: "quarantined", error_code: "NO_VERIFIED_EVIDENCE",
-          error_message: "No active, hash-verified evidence from an allowlisted official domain is available.",
-          withheld_fields: { all: "No verified evidence source." }, completed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-        }).eq("id", job.id);
-        await service.from("medicines").update({ ai_classification_status: "quarantined", ai_last_processed_at: new Date().toISOString(), ai_last_job_id: job.id }).eq("id", job.medicine_id);
+        const { error: commitError } = await service.rpc("commit_medicine_intelligence_publication", {
+          p_job_id: job.id, p_model_name: MODEL, p_prompt_version: VERSION, p_confidence: null,
+          p_sources_used: [], p_updates: {},
+          p_withheld_fields: { all: "No active, hash-verified evidence from an allowlisted official domain is available." },
+          p_result: { summary: "No verified source evidence was available; no fields were published." },
+          p_decision: "quarantined",
+        });
+        if (commitError) throw new Error("QUARANTINE_AUDIT_FAILED");
         outcomes.push({ job_id: job.id, status: "quarantined", reason: "No verified source evidence" });
         continue;
       }
@@ -174,42 +176,32 @@ Deno.serve(async (req: Request) => {
       }
 
       const publishedFields = Object.keys(updates);
-      const status = publishedFields.length === 0 ? "quarantined" : publishedFields.length === MEDICINE_INTELLIGENCE_FIELDS.length ? "published" : "partial";
-      const beforeKeys = [...publishedFields, "information_source", "ai_classification_status", "ai_confidence"];
-      const before = Object.fromEntries(beforeKeys.map(key => [key, (medicine as any)[key] ?? null]));
+      const decision = publishedFields.length === 0
+        ? "quarantined"
+        : publishedFields.length === MEDICINE_INTELLIGENCE_FIELDS.length
+          ? "auto_published"
+          : "partially_published";
       const sourceList = verifiedSources.filter((source: any) =>
         publishedFields.some(field => (source.field_scope || []).includes(field)),
       ).map((source: any) => ({ id: source.id, title: source.title, issuer: source.issuer, url: source.source_url, version: source.source_version, evidence_sha256: source.evidence_sha256 }));
-      const after = { ...before, ...updates, information_source: JSON.stringify(sourceList), ai_classification_status: status, ai_confidence: Number(result.identity_confidence) };
-      const now = new Date().toISOString();
-
-      if (publishedFields.length) {
-        const { error: updateError } = await service.from("medicines").update({
-          ...updates,
-          information_source: JSON.stringify(sourceList),
-          ai_classification_status: status,
-          ai_confidence: Number(result.identity_confidence),
-          ai_last_processed_at: now,
-          ai_last_job_id: job.id,
-        }).eq("id", job.medicine_id);
-        if (updateError) throw new Error("MEDICINE_UPDATE_FAILED");
-      } else {
-        await service.from("medicines").update({ ai_classification_status: "quarantined", ai_confidence: Number(result.identity_confidence) || null, ai_last_processed_at: now, ai_last_job_id: job.id }).eq("id", job.medicine_id);
-      }
-
-      const { error: auditError } = await service.from("medicine_intelligence_audit").insert({
-        job_id: job.id, medicine_id: job.medicine_id, model_name: MODEL, prompt_version: VERSION,
-        sources_used: sourceList, before_data: before, after_data: after, published_fields: publishedFields,
-        withheld_fields: withheld, decision: publishedFields.length === 0 ? "quarantined" : publishedFields.length === MEDICINE_INTELLIGENCE_FIELDS.length ? "auto_published" : "partially_published",
+      const confidence = Number(result.identity_confidence);
+      const { error: commitError } = await service.rpc("commit_medicine_intelligence_publication", {
+        p_job_id: job.id,
+        p_model_name: MODEL,
+        p_prompt_version: VERSION,
+        p_confidence: Number.isFinite(confidence) && confidence >= 0 && confidence <= 1 ? confidence : null,
+        p_sources_used: sourceList,
+        p_updates: updates,
+        p_withheld_fields: withheld,
+        p_result: {
+          identity_match: Boolean(result.identity_match),
+          identity_confidence: Number.isFinite(confidence) ? confidence : null,
+          summary: String(result.summary || "").slice(0, 1000),
+          conflicts: Array.isArray(result.conflicts) ? result.conflicts.slice(0, 10) : [],
+        },
+        p_decision: decision,
       });
-      if (auditError) throw new Error("AUDIT_WRITE_FAILED");
-
-      await service.from("medicine_intelligence_jobs").update({
-        status: publishedFields.length ? "completed" : "quarantined",
-        model_name: MODEL, prompt_version: VERSION, confidence: Number(result.identity_confidence) || null,
-        result: { identity_match: Boolean(result.identity_match), summary: String(result.summary || "").slice(0, 1000) },
-        published_fields: publishedFields, withheld_fields: withheld, completed_at: now, updated_at: now,
-      }).eq("id", job.id);
+      if (commitError) throw new Error("ATOMIC_PUBLICATION_FAILED");
       outcomes.push({ job_id: job.id, status, published_fields: publishedFields.length, withheld_fields: Object.keys(withheld).length });
     } catch (error) {
       const attempts = Number(job.attempt_count) + 1;
