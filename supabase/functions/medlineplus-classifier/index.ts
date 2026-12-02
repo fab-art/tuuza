@@ -144,7 +144,7 @@ Deno.serve(async (req: Request) => {
       if (extract.length < 200) throw new Error("MONOGRAPH_EXTRACT_TOO_SHORT");
       const candidate = await classify(apiKey, medicine, extract);
       const quote = String(candidate.evidence_quote || "").trim();
-      const quoteSupported = quote.length >= 12 && normalise(extract).includes(normalise(quote));
+      const quoteSupported = quote.length >= 12 && quote.split(/\\s+/).length <= 20 && normalise(extract).includes(normalise(quote));
       const confidence = Number(candidate.confidence);
       const category = String(candidate.category || "");
       const approvedCategory = CATEGORIES.includes(category as typeof CATEGORIES[number]);
