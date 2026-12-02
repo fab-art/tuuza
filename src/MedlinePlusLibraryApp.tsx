@@ -45,7 +45,7 @@ export default function MedlinePlusLibraryApp(){
   setLoading(true);setError('')
   const collected:Product[]=[];let offset=0
   while(offset<5000){
-   const {data,error}=await (supabase as any).rpc('browse_medlineplus_library',{p_search:query.trim()||null,p_letter:letter==='All'?null:letter,p_category:category==='All'?null:category,p_status:status==='All'?null:status,p_limit:200,p_offset:offset})
+   const {data,error}=await (supabase as any).rpc('browse_medlineplus_library',{p_search:null,p_letter:null,p_category:null,p_status:null,p_limit:200,p_offset:offset})
    if(error){setLoading(false);setError('The public MedlinePlus service could not be reached. Showing the bundled Rwanda catalogue.');return}
    const page=(data||[]) as Product[];collected.push(...page)
    if(page.length<200)break
@@ -64,8 +64,8 @@ export default function MedlinePlusLibraryApp(){
  }
  useEffect(()=>{if(view==='directory'){setDirectoryOffset(0);void loadDirectory(true)}},[view,directoryLetter,directoryQuery])
  const stats=useMemo(()=>({total:products.length,matched:products.filter(p=>p.medlineplus_match_status==='matched_exact').length,classified:products.filter(p=>p.medlineplus_classification_status==='ai_classified').length,review:products.filter(p=>p.medlineplus_classification_status==='needs_review'||p.medlineplus_match_status==='needs_review').length}),[products])
- const localFiltered=useMemo(()=>localProducts.filter(p=>[p.generic_name,p.brand_name,p.strength,p.dosage_form,p.manufacturer].join(' ').toLowerCase().includes(query.toLowerCase())).filter(p=>letter==='All'||p.generic_name.toUpperCase().startsWith(letter)).filter(()=>category==='All').filter(()=>status==='All'||status==='unmatched'),[query,letter,category,status])
- const visibleProducts=sourceReady?products:localFiltered
+ const catalogueSource=sourceReady?products:localProducts
+ const visibleProducts=useMemo(()=>catalogueSource.filter(p=>[p.generic_name,p.brand_name,p.strength,p.dosage_form,p.manufacturer,p.medlineplus_drug_name].join(' ').toLowerCase().includes(query.toLowerCase())).filter(p=>letter==='All'||(p.medlineplus_drug_name||p.generic_name).toUpperCase().startsWith(letter)).filter(p=>category==='All'||(p.medlineplus_therapeutic_categories||[]).includes(category)||p.medlineplus_category===category).filter(p=>status==='All'||(status==='matched'&&p.medlineplus_match_status==='matched_exact')||(status==='unmatched'&&p.medlineplus_match_status!=='matched_exact')||(status==='classified'&&p.medlineplus_classification_status==='ai_classified')||(status==='review'&&p.medlineplus_classification_status==='needs_review')),[catalogueSource,query,letter,category,status])
  const cartCount=cart.reduce((n,line)=>n+line.quantity,0)
  const categoryCount=(label:string)=>products.filter(p=>p.medlineplus_classification_status==='ai_classified'&&(p.medlineplus_therapeutic_categories||[]).includes(label)).length
  const addToCart=()=>{
