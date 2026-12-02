@@ -22,6 +22,7 @@ type Medicine = {
 }
 
 type Fields = Omit<Medicine, 'id' | 'generic_name' | 'brand_name' | 'strength' | 'dosage_form'>
+type AuditEntry = { id: string; source: string; reviewed_at: string; reviewer_id: string; medicine?: { generic_name?: string; brand_name?: string | null } | null }
 
 const emptyFields: Fields = {
   pharmacological_class: '', therapeutic_class: '', atc_code: '', mechanism_of_action: '',
@@ -57,6 +58,8 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
   const [qualification, setQualification] = useState('')
   const [registrationReference, setRegistrationReference] = useState('')
   const [active, setActive] = useState(true)
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([])
+  const [auditLoading, setAuditLoading] = useState(false)
 
   useEffect(() => {
     db.rpc('is_medicine_information_reviewer').then(({ data, error }: { data: any; error: any }) => {
@@ -64,6 +67,21 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
       else setIsReviewer(Boolean(data))
     })
   }, [db])
+
+  const loadAudit = async () => {
+    if (!isPlatformAdmin) return
+    setAuditLoading(true)
+    const { data, error } = await db.from('medicine_information_audit')
+      .select('id,source,reviewed_at,reviewer_id,medicine:medicines(generic_name,brand_name)')
+      .order('reviewed_at', { ascending: false }).limit(50)
+    setAuditLoading(false)
+    if (error) onNotifyRef.current('Could not load medicine review audit: ' + error.message)
+    else setAuditEntries((data || []) as AuditEntry[])
+  }
+
+  useEffect(() => {
+    if (isPlatformAdmin) loadAudit()
+  }, [db, isPlatformAdmin])
 
   const findMedicines = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -132,6 +150,7 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
       setResults([])
       setFields(emptyFields)
       setSearch('')
+      if (isPlatformAdmin) await loadAudit()
     }
   }
 
@@ -159,5 +178,14 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
         <div className="tu-review-submit"><small>Saving publishes these details to the medicine information panel and records the previous and new values in the audit history.</small><button className="tu-primary" disabled={loading}><Save size={16}/> {loading?'Publishing…':'Publish reviewed information'}</button></div>
       </form>}
     </section>
+    {isPlatformAdmin && <section className="tu-panel">
+      <div className="tu-review-section-head"><ShieldCheck/><div><h2>Medicine review audit trail</h2><p>Latest 50 publishing events. This history is restricted to platform administrators.</p></div><button type="button" className="tu-secondary" onClick={loadAudit} disabled={auditLoading}>{auditLoading ? 'Refreshing…' : 'Refresh audit'}</button></div>
+      {auditEntries.length === 0 ? <p className="tu-review-audit-empty">{auditLoading ? 'Loading audit history…' : 'No medicine information has been published yet.'}</p> : <div className="tu-review-audit-list">
+        {auditEntries.map(entry => <article key={entry.id} className="tu-review-audit-entry">
+          <div><b>{entry.medicine?.brand_name || entry.medicine?.generic_name || 'Medicine record'}</b><span>{entry.medicine?.generic_name || 'Catalogue entry'} · Reviewer {entry.reviewer_id}</span></div>
+          <div><small>{new Date(entry.reviewed_at).toLocaleString()}</small><p>{entry.source}</p></div>
+        </article>)}
+      </div>}
+    </section>}
   </div>
 }
