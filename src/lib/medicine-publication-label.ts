@@ -35,7 +35,7 @@ export function getMedicinePublicationLabel(input: {
       return {
         label: 'AI-generated · Partial',
         tone: 'warning',
-        description: 'Only eligible fields may be shown. Unsupported clinical information remains withheld.',
+        description: 'Evidence is incomplete. Clinical information is withheld until required checks pass.',
         canShowClinicalFields: false,
         pharmacistReviewed: false,
       }
