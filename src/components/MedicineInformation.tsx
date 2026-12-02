@@ -1,5 +1,6 @@
 import React from 'react'
-import { X, BookOpen, ShieldAlert, Info } from 'lucide-react'
+import { X, BookOpen, ShieldAlert, Info, Sparkles, ShieldCheck, Clock3 } from 'lucide-react'
+import { getMedicinePublicationLabel } from '../lib/medicine-publication-label'
 
 export type MedicineInformationRecord = {
   id: string
@@ -22,9 +23,17 @@ export type MedicineInformationRecord = {
   counselling_points?: string | null
   information_source?: string | null
   information_reviewed_at?: string | null
+  ai_classification_status?: string | null
+  ai_confidence?: number | string | null
+  ai_last_processed_at?: string | null
 }
 
 export default function MedicineInformation({ medicine, onClose }: { medicine: MedicineInformationRecord; onClose: () => void }) {
+  const publication = getMedicinePublicationLabel({
+    aiStatus: medicine.ai_classification_status,
+    informationReviewedAt: medicine.information_reviewed_at,
+  })
+  const clinicalVisible = publication.canShowClinicalFields
   const sections = [
     ['What it does', medicine.mechanism_of_action],
     ['What it is used for', medicine.approved_uses],
@@ -34,24 +43,35 @@ export default function MedicineInformation({ medicine, onClose }: { medicine: M
     ['How to store it', medicine.storage_instructions],
     ['Counselling information', medicine.counselling_points],
   ] as const
+
   return <div className="tu-medicine-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-    <section className="tu-medicine-dialog" role="dialog" aria-modal="true" aria-labelledby="tu-medicine-title">
+    <section className="tu-medicine-dialog tu-medicine-dialog-ai" role="dialog" aria-modal="true" aria-labelledby="tu-medicine-title">
       <header className="tu-medicine-dialog-head">
-        <div><span className="tu-kicker">MEDICINE INFORMATION</span><h2 id="tu-medicine-title">{medicine.brand_name || medicine.generic_name}</h2><p>{medicine.generic_name}{medicine.strength ? ' · ' + medicine.strength : ''}{medicine.dosage_form ? ' · ' + medicine.dosage_form : ''}</p></div>
+        <div><span className="tu-kicker">TUUZA MEDICINE RECORD</span><h2 id="tu-medicine-title">{medicine.brand_name || medicine.generic_name}</h2><p>{medicine.generic_name}{medicine.strength ? ' · ' + medicine.strength : ''}{medicine.dosage_form ? ' · ' + medicine.dosage_form : ''}</p></div>
         <button type="button" onClick={onClose} aria-label="Close medicine information"><X size={20}/></button>
       </header>
+      <div className="tu-medicine-ai-status">
+        <span className={'tu-ai-publication-badge '+publication.tone}>{publication.pharmacistReviewed ? <ShieldCheck size={14}/> : <Sparkles size={14}/>} {publication.label}</span>
+        <p>{publication.description}</p>
+      </div>
       <div className="tu-medicine-meta">
-        <div><small>Pharmacological class</small><b>{medicine.pharmacological_class || 'Not yet classified'}</b></div>
-        <div><small>Therapeutic class</small><b>{medicine.therapeutic_class || 'Not yet recorded'}</b></div>
-        <div><small>ATC code</small><b>{medicine.atc_code || 'Not yet recorded'}</b></div>
         <div><small>Manufacturer</small><b>{medicine.manufacturer || 'Not listed'}</b></div>
         <div><small>Pack</small><b>{medicine.pack_description || 'Not specified'}</b></div>
         <div><small>Catalogue status</small><b>{medicine.registration_status || 'Unverified'}</b></div>
+        <div><small>Pharmacological class</small><b>{clinicalVisible ? medicine.pharmacological_class || 'Not recorded' : 'Not published'}</b></div>
+        <div><small>Therapeutic class</small><b>{clinicalVisible ? medicine.therapeutic_class || 'Not recorded' : 'Not published'}</b></div>
+        <div><small>WHO ATC code</small><b>{clinicalVisible ? medicine.atc_code || 'Not recorded' : 'Not published'}</b></div>
       </div>
       <div className="tu-medicine-content">
-        <div className="tu-medicine-notice"><Info size={17}/><p>This information panel is being populated and clinically reviewed. Blank sections mean details have not yet been verified. Always check the approved product information and local treatment guidelines before use.</p></div>
-        {sections.map(([title, value]) => <article className="tu-medicine-info-section" key={title}><h3>{title}</h3><p>{value || 'Information not yet added or verified.'}</p></article>)}
-        <div className="tu-medicine-source"><BookOpen size={16}/><span>Source: {medicine.information_source || 'No clinical information source recorded yet.'}</span>{medicine.information_reviewed_at && <small>Reviewed {new Date(medicine.information_reviewed_at).toLocaleDateString()}</small>}</div>
+        {!clinicalVisible ? <div className="tu-medicine-hold"><ShieldAlert size={20}/><div><b>Clinical information is not available for this record yet.</b><p>AI drafts, incomplete evidence and quarantined records are not presented as clinical guidance. Tuuza will show eligible information after its source and identity checks pass, or after an authorised pharmacist review.</p></div></div> :
+          <div className={'tu-medicine-notice '+(publication.pharmacistReviewed?'reviewed':'ai')}><Info size={17}/><p>{publication.pharmacistReviewed ? 'This information has been reviewed by an authorised pharmacist. Always consult the current approved product information and local treatment guidelines.' : 'AI-generated information with supporting evidence extracts. Automated evidence checks do not equal pharmacist approval. Verify the current approved product information before use.'}</p></div>}
+        {clinicalVisible && sections.map(([title, value]) => <article className="tu-medicine-info-section" key={title}><h3>{title}</h3><p>{value || 'No supported information has been published for this field.'}</p></article>)}
+        <div className="tu-medicine-source"><BookOpen size={16}/><span>{clinicalVisible ? 'Evidence source: ' + (medicine.information_source || 'Source details not available in this view.') : 'No publishable clinical evidence is available.'}</span></div>
+        <div className="tu-medicine-provenance">
+          {medicine.ai_last_processed_at && <span><Clock3 size={13}/> AI processed {new Date(medicine.ai_last_processed_at).toLocaleString()}</span>}
+          {medicine.ai_confidence != null && medicine.ai_classification_status === 'published' && <span>Model-reported confidence {(Number(medicine.ai_confidence) * 100).toFixed(1)}% · heuristic, not a calibrated probability</span>}
+          {medicine.information_reviewed_at && <span><ShieldCheck size={13}/> Pharmacist review recorded {new Date(medicine.information_reviewed_at).toLocaleDateString()}</span>}
+        </div>
       </div>
     </section>
   </div>
