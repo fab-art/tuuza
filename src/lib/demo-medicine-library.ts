@@ -52,7 +52,7 @@ const rules: Array<[string, RegExp]> = [
 ]
 
 export function classifyDemoMedicine(genericName = '', brandName = '', dosageForm = '') {
- const source = `${genericName} ${brandName} ${dosageForm}`.toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+ const source = `${genericName} ${brandName} ${dosageForm}`.toLowerCase().normalize('NFKD')
  for (const [label, pattern] of rules) if (pattern.test(source)) return label
  return 'Other / Needs review'
 }
