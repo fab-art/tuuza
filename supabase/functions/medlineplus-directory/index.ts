@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
       if (!displayName || displayName.length > 180) continue;
       let target: URL;
       try { target = new URL(anchor[1], pageUrl); } catch { continue; }
-      if (target.hostname !== "medlineplus.gov" || !target.pathname.includes("/druginfo/meds/")) continue;
+      if (!["medlineplus.gov", "www.medlineplus.gov"].includes(target.hostname) || !target.pathname.includes("/druginfo/meds/")) continue;
       const normalizedName = normalize(displayName);
       if (!normalizedName) continue;
       entries.set(displayName + "|" + target.href, {
