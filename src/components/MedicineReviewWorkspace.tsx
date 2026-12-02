@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { BookOpen, Search, Save, ShieldCheck, UserPlus } from 'lucide-react'
 
@@ -45,6 +45,8 @@ const fieldRows: Array<[keyof Fields, string, string]> = [
 
 export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: { isPlatformAdmin: boolean; onNotify: (message: string) => void }) {
   const db = supabase! as any
+  const onNotifyRef = useRef(onNotify)
+  onNotifyRef.current = onNotify
   const [isReviewer, setIsReviewer] = useState(false)
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
@@ -58,10 +60,10 @@ export default function MedicineReviewWorkspace({ isPlatformAdmin, onNotify }: {
 
   useEffect(() => {
     db.rpc('is_medicine_information_reviewer').then(({ data, error }: { data: any; error: any }) => {
-      if (error) onNotify('Could not check medicine reviewer access: ' + error.message)
+      if (error) onNotifyRef.current('Could not check medicine reviewer access: ' + error.message)
       else setIsReviewer(Boolean(data))
     })
-  }, [db, onNotify])
+  }, [db])
 
   const findMedicines = async (event: React.FormEvent) => {
     event.preventDefault()
