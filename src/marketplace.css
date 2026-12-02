@@ -37,3 +37,32 @@
 .tu-class-group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #e2ebe4}
 .tu-class-group-heading h2{font:700 16px Manrope,sans-serif;color:#234b40;margin:0}
 .tu-class-group-heading span{font-size:10px;color:#84968b}
+
+/* Controlled medicine information review workspace */
+.tu-medicine-review{display:grid;gap:16px}
+.tu-review-section-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px;color:#3c6d5a}
+.tu-review-section-head>svg{flex:0 0 auto;margin-top:2px}
+.tu-review-section-head h2{font:700 15px Manrope,sans-serif;color:#234b40;margin:0 0 5px}
+.tu-review-section-head p{font-size:10px;line-height:1.5;color:#87978e;margin:0}
+.tu-reviewer-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tu-reviewer-form label,.tu-review-editor label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#60786b}
+.tu-reviewer-form input,.tu-review-search input,.tu-review-editor input,.tu-review-editor textarea{width:100%;border:1px solid #dfe9e2;border-radius:8px;background:#fff;color:#315448;padding:10px 12px;font:12px inherit;outline-color:#78a58a}
+.tu-reviewer-form .tu-reviewer-active{display:flex;align-items:center;gap:8px}
+.tu-reviewer-form .tu-reviewer-active input{width:auto}
+.tu-reviewer-form button{justify-self:start}
+.tu-review-search{display:flex;gap:9px;margin-bottom:14px}
+.tu-review-search input{flex:1;min-width:0}
+.tu-review-search button,.tu-review-submit button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.tu-review-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 18px}
+.tu-review-results button{display:grid;gap:4px;text-align:left;padding:12px;border:1px solid #e2ebe4;border-radius:9px;background:#fbfdfb;cursor:pointer}
+.tu-review-results button.selected{border-color:#4f8a6b;background:#f1f8f1}
+.tu-review-results b{font-size:11px;color:#315448}
+.tu-review-results span,.tu-review-results small{font-size:9px;color:#819188}
+.tu-review-editor{display:grid;gap:13px;border-top:1px solid #e9efeb;padding-top:17px}
+.tu-review-selected{display:grid;gap:4px;padding:12px;background:#f5f9f5;border-radius:8px}
+.tu-review-selected b{font-size:13px;color:#234b40}
+.tu-review-selected span{font-size:10px;color:#819188}
+.tu-review-editor textarea{resize:vertical;line-height:1.5}
+.tu-review-submit{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-top:12px;border-top:1px solid #e9efeb}
+.tu-review-submit small{font-size:9px;line-height:1.5;color:#819188;max-width:420px}
+@media(max-width:760px){.tu-reviewer-form,.tu-review-results{grid-template-columns:1fr}.tu-review-search{flex-direction:column}.tu-review-submit{align-items:stretch;flex-direction:column}.tu-review-submit button{width:100%}}
