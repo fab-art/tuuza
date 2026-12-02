@@ -204,21 +204,6 @@ export default function MarketplaceApp(){
    unitPrice:Number(offer.unit_price),minimumOrderQuantity:offer.minimum_order_quantity,
    availableQuantity:offer.available_quantity,expiresOn:offer.expires_on,
  }))),[cart])
- const addToCart = (offer:Offer)=>{
-   if(!canBuy){notify('Only verified pharmacies with procurement permission can order.');return}
-   const existing=cart.find(line=>line.offer.id===offer.id)
-   const current=existing?.quantity||0
-   const input=window.prompt('Quantity to add (minimum '+offer.minimum_order_quantity+'; '+current+' already in cart)',String(offer.minimum_order_quantity))
-   if(!input)return
-   const addition=Number(input)
-   const candidate={offerId:offer.id,supplierId:offer.wholesaler.id,currency:offer.currency,quantity:current+addition,unitPrice:Number(offer.unit_price),minimumOrderQuantity:offer.minimum_order_quantity,availableQuantity:offer.available_quantity,expiresOn:offer.expires_on}
-   const validation=validateCartLine(candidate)
-   if(validation){notify(validation);return}
-   setCart(previous=>existing
-     ? previous.map(line=>line.offer.id===offer.id?{...line,quantity:current+addition}:line)
-     : [...previous,{offer,quantity:addition}])
-   notify((existing?'Updated':'Added')+' '+(offer.medicine?.brand_name||offer.medicine?.generic_name)+' in procurement cart.')
- }
  const removeCartLine=(offerId:string)=>setCart(previous=>previous.filter(line=>line.offer.id!==offerId))
  const submitCart=async()=>{
    if(!canBuy){notify('Only verified pharmacies with procurement permission can place orders.');return}
