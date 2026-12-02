@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Search, ExternalLink, Database, Pill, Layers3, CheckCircle2, AlertCircle, Clock3, Filter, X, ArrowUpRight } from 'lucide-react'
-import { supabase, isSupabaseConfigured } from './lib/supabase'
+import { BookOpen, Search, ExternalLink, Database, Pill, CheckCircle2, AlertCircle, Filter, X, ArrowUpRight } from 'lucide-react'
+import { supabase } from './lib/supabase'
 import seed from './data/medicines.json'
 import { MEDLINEPLUS_BROWSE_GROUPS, classificationStatusLabel, isPublishedMedlinePlusClassification } from './lib/medlineplus-taxonomy'
 import './medlineplus-library.css'
@@ -62,7 +62,6 @@ export default function MedlinePlusLibraryApp(){
   setDirectory(reset?rows:[...directory,...rows]);setDirectoryOffset(offset+rows.length);setDirectoryHasMore(rows.length===100)
  }
  useEffect(()=>{if(view==='directory'){setDirectoryOffset(0);void loadDirectory(true)}},[view,directoryLetter,directoryQuery])
- const categoryLabels=useMemo(()=>MEDLINEPLUS_BROWSE_GROUPS.flatMap(g=>g.children),[])
  const stats=useMemo(()=>({total:products.length,matched:products.filter(p=>p.medlineplus_match_status==='matched_exact').length,classified:products.filter(p=>isPublishedMedlinePlusClassification({medlineplus_category:p.medlineplus_category,medlineplus_category_status:p.medlineplus_category_status})||p.medlineplus_classification_status==='ai_classified').length,review:products.filter(p=>p.medlineplus_classification_status==='needs_review'||p.medlineplus_match_status==='needs_review').length}),[products])
  const localFiltered=useMemo(()=>localProducts.filter(p=>[p.generic_name,p.brand_name,p.strength,p.dosage_form,p.manufacturer].join(' ').toLowerCase().includes(query.toLowerCase())).filter(p=>letter==='All'||p.generic_name.toUpperCase().startsWith(letter)),[query,letter])
  const visibleProducts=sourceReady?products:localFiltered
