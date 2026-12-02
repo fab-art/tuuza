@@ -5,7 +5,7 @@ import {
   evaluateMedicineField,
   validateMedicineIdentity,
   isTrustedMedicineSourceUrl,
-} from "../_shared/medicine-intelligence-policy.ts";
+} from "./policy.ts";
 
 const VERSION = "tuuza-mi-v1";
 const MODEL = Deno.env.get("OPENAI_MODEL") || "gpt-4.1-mini";
