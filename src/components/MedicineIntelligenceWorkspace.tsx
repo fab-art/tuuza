@@ -5,6 +5,7 @@ import { Activity, AlertTriangle, BrainCircuit, CheckCircle2, Database, Play, Pl
 
 type Medicine = { id: string; generic_name: string; brand_name: string | null; strength: string | null; dosage_form: string | null }
 type Job = { id: string; status: string; created_at: string; confidence: number | null; published_fields: string[]; error_message: string | null; medicine?: { generic_name?: string; brand_name?: string | null } | null }
+type SourceRow = { id: string; title: string; issuer: string; source_url: string; active: boolean; created_at: string; medicine?: { generic_name?: string; brand_name?: string | null } | null }
 
 const fieldLabels: Record<string, string> = {
   pharmacological_class: 'Pharmacological class', therapeutic_class: 'Therapeutic class', atc_code: 'WHO ATC code',
@@ -24,6 +25,7 @@ const sourceTypes = [
 export default function MedicineIntelligenceWorkspace({ onNotify }: { onNotify: (message: string) => void }) {
   const db = supabase! as any
   const [jobs, setJobs] = useState<Job[]>([])
+  const [sources, setSources] = useState<SourceRow[]>([])
   const [sourceCount, setSourceCount] = useState(0)
   const [loading, setLoading] = useState(false)
   const [medicineSearch, setMedicineSearch] = useState('')
@@ -48,15 +50,18 @@ export default function MedicineIntelligenceWorkspace({ onNotify }: { onNotify: 
 
   const refresh = async () => {
     setLoading(true)
-    const [{ data, error }, sourceResult] = await Promise.all([
+    const [{ data, error }, sourceResult, sourceRows] = await Promise.all([
       db.from('medicine_intelligence_jobs').select('id,status,created_at,confidence,published_fields,error_message,medicine:medicines(generic_name,brand_name)').order('created_at', { ascending: false }).limit(40),
       db.from('medicine_intelligence_sources').select('id', { count: 'exact', head: true }),
+      db.from('medicine_intelligence_sources').select('id,title,issuer,source_url,active,created_at,medicine:medicines(generic_name,brand_name)').order('created_at', { ascending: false }).limit(30),
     ])
     setLoading(false)
     if (error) onNotify('Could not refresh AI jobs: ' + error.message)
     else setJobs((data || []) as Job[])
     if (sourceResult.error) onNotify('Could not count evidence sources: ' + sourceResult.error.message)
     else setSourceCount(sourceResult.count || 0)
+    if (sourceRows.error) onNotify('Could not load evidence sources: ' + sourceRows.error.message)
+    else setSources((sourceRows.data || []) as SourceRow[])
   }
 
   useEffect(() => { void refresh() }, [])
@@ -95,6 +100,13 @@ export default function MedicineIntelligenceWorkspace({ onNotify }: { onNotify: 
     onNotify('Evidence source saved. It is now available to the AI worker.')
     setTitle(''); setSourceUrl(''); setVersion(''); setEvidence(''); setExactMatch(false); setMedicines([]); setMedicineSearch(''); setMedicineId('')
     await refresh()
+  }
+
+  const deactivateSource = async (id: string) => {
+    if (!window.confirm('Deactivate this evidence source? It will remain in the audit trail but cannot be used for new AI jobs.')) return
+    const { error } = await db.rpc('deactivate_medicine_intelligence_source', { p_source_id: id })
+    if (error) onNotify('Could not deactivate evidence source: ' + error.message)
+    else { onNotify('Evidence source deactivated. Existing audit history is preserved.'); await refresh() }
   }
 
   const queueBatch = async () => {
@@ -144,6 +156,10 @@ export default function MedicineIntelligenceWorkspace({ onNotify }: { onNotify: 
         <p className="tu-mi-help">Evidence is hashed at capture time. The AI cannot cite a field unless this source is scoped to that field and passes the source-type and identity checks. Do not paste patient data.</p>
         <button className="tu-primary" disabled={loading}><Plus size={15}/> Save evidence source</button>
       </form>
+    </section>
+    <section className="tu-panel">
+      <div className="tu-mi-head"><div><Database/><div><h2>Registered evidence sources</h2><p>Evidence records are append-only. Incorrect sources can be deactivated, not deleted.</p></div></div></div>
+      {sources.length === 0 ? <p className="tu-mi-help">No evidence sources registered yet.</p> : <div className="tu-mi-source-list">{sources.map(source=><article key={source.id} className="tu-mi-source-row"><div><b>{source.title}</b><small>{source.medicine?.brand_name || source.medicine?.generic_name || 'Medicine'} · {source.issuer}</small><a href={source.source_url} target="_blank" rel="noreferrer">{source.source_url}</a></div><span className={'tu-mi-source-state '+(source.active?'active':'inactive')}>{source.active?'Active':'Inactive'}</span>{source.active&&<button className="tu-secondary" onClick={()=>deactivateSource(source.id)}>Deactivate</button>}</article>)}</div>}
     </section>
     <section className="tu-panel">
       <div className="tu-mi-head"><div><Activity/><div><h2>Autonomous processing queue</h2><p>Only records with active, hash-verified official evidence can be queued.</p></div></div><button className="tu-secondary" onClick={refresh} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
