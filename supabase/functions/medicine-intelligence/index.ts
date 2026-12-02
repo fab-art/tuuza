@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
         p_decision: decision,
       });
       if (commitError) throw new Error("ATOMIC_PUBLICATION_FAILED");
-      outcomes.push({ job_id: job.id, status, published_fields: publishedFields.length, withheld_fields: Object.keys(withheld).length });
+      outcomes.push({ job_id: job.id, status: decision, published_fields: publishedFields.length, withheld_fields: Object.keys(withheld).length });
     } catch (error) {
       const attempts = Number(job.attempt_count) + 1;
       const failed = attempts >= 3;
