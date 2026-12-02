@@ -150,9 +150,15 @@ Deno.serve(async (req: Request) => {
       const approvedCategories = [...new Set(proposedCategories)].filter((value: string) => CATEGORIES.includes(value as typeof CATEGORIES[number])).slice(0, 3);
       if (CATEGORIES.includes(category as typeof CATEGORIES[number]) && !approvedCategories.includes(category)) approvedCategories.unshift(category);
       const publishCategory = quoteSupported && Number.isFinite(confidence) && confidence >= 0.9 && approvedCategories.length > 0 && category !== "Other / Needs Review";
-      const drugClass = typeof candidate.drug_class === "string" ? candidate.drug_class.trim().slice(0, 180) : null;
+      const proposedDrugClass = typeof candidate.drug_class === "string" ? candidate.drug_class.trim().slice(0, 180) : "";
+      const drugClass = proposedDrugClass && normalise(extract).includes(normalise(proposedDrugClass)) ? proposedDrugClass : null;
       const therapeuticUses = Array.isArray(candidate.therapeutic_uses) ? candidate.therapeutic_uses.map((value: unknown) => String(value).trim()).filter((value: string) => value.length > 0 && value.length <= 240).slice(0, 3) : [];
-      const medicationType = ["prescription", "over_the_counter", "not_stated"].includes(candidate.medication_type) ? candidate.medication_type : "not_stated";
+      const proposedMedicationType = candidate.medication_type;
+      const medicationType = proposedMedicationType === "over_the_counter" && /over[- ]the[- ]counter|nonprescription/i.test(extract)
+        ? "over_the_counter"
+        : proposedMedicationType === "prescription" && /prescription/i.test(extract)
+          ? "prescription"
+          : "not_stated";
       const update = {
         medlineplus_category: publishCategory ? approvedCategories[0] : null,
         medlineplus_category_status: publishCategory ? "ai_classified" : "needs_review",
