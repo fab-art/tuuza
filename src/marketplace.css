@@ -32,3 +32,8 @@
 .tu-medicine-source{display:flex;align-items:center;gap:8px;margin-top:17px;color:#82938a;font-size:10px}
 .tu-medicine-source small{margin-left:auto}
 @media(max-width:640px){.tu-class-filter{grid-template-columns:1fr}.tu-class-filter small{grid-column:1}.tu-medicine-backdrop{padding:8px}.tu-medicine-dialog{max-height:94vh;border-radius:12px}.tu-medicine-dialog-head,.tu-medicine-content{padding:17px}.tu-medicine-meta{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 17px}}
+
+.tu-class-group{margin:20px 0 28px}
+.tu-class-group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #e2ebe4}
+.tu-class-group-heading h2{font:700 16px Manrope,sans-serif;color:#234b40;margin:0}
+.tu-class-group-heading span{font-size:10px;color:#84968b}
