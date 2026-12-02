@@ -1,5 +1,5 @@
 import React from 'react'
-import { X, BookOpen, ShieldAlert, Info, Sparkles, ShieldCheck, Clock3 } from 'lucide-react'
+import { X, BookOpen, ShieldAlert, Info, Sparkles, ShieldCheck, Clock3, ExternalLink } from 'lucide-react'
 import { getMedicinePublicationLabel } from '../lib/medicine-publication-label'
 
 export type MedicineInformationRecord = {
@@ -26,6 +26,12 @@ export type MedicineInformationRecord = {
   ai_classification_status?: string | null
   ai_confidence?: number | string | null
   ai_last_processed_at?: string | null
+  medlineplus_drug_name?: string | null
+  medlineplus_drug_url?: string | null
+  medlineplus_category?: string | null
+  medlineplus_category_status?: string | null
+  medlineplus_category_evidence_quote?: string | null
+  medlineplus_match_status?: string | null
 }
 
 export default function MedicineInformation({ medicine, onClose }: { medicine: MedicineInformationRecord; onClose: () => void }) {
@@ -66,7 +72,7 @@ export default function MedicineInformation({ medicine, onClose }: { medicine: M
         {!clinicalVisible ? <div className="tu-medicine-hold"><ShieldAlert size={20}/><div><b>Clinical information is not available for this record yet.</b><p>AI drafts, incomplete evidence and quarantined records are not presented as clinical guidance. Tuuza will show eligible information after its source and identity checks pass, or after an authorised pharmacist review.</p></div></div> :
           <div className={'tu-medicine-notice '+(publication.pharmacistReviewed?'reviewed':'ai')}><Info size={17}/><p>{publication.pharmacistReviewed ? 'This information has been reviewed by an authorised pharmacist. Always consult the current approved product information and local treatment guidelines.' : 'AI-generated information with supporting evidence extracts. Automated evidence checks do not equal pharmacist approval. Verify the current approved product information before use.'}</p></div>}
         {clinicalVisible && sections.map(([title, value]) => <article className="tu-medicine-info-section" key={title}><h3>{title}</h3><p>{value || 'No supported information has been published for this field.'}</p></article>)}
-        <div className="tu-medicine-source"><BookOpen size={16}/><span>{clinicalVisible ? 'Evidence source: ' + (medicine.information_source || 'Source details not available in this view.') : 'No publishable clinical evidence is available.'}</span></div>
+        <div className="tu-medicine-source"><BookOpen size={16}/><span>{clinicalVisible ? 'Evidence source: ' + (medicine.information_source || 'Source details not available in this view.') : 'No publishable clinical evidence is available.'}</span></div>\n        {medicine.medlineplus_drug_url && <div className="tu-medicine-medlineplus"><ExternalLink size={15}/><div><b>MedlinePlus drug reference</b><span>{medicine.medlineplus_drug_name || medicine.generic_name} · Source: MedlinePlus, National Library of Medicine</span><a href={medicine.medlineplus_drug_url} target="_blank" rel="noreferrer">Open drug monograph</a>{medicine.medlineplus_category && medicine.medlineplus_category_status === 'ai_classified' && <small>AI browse category: {medicine.medlineplus_category} · Not an official MedlinePlus or pharmacological classification</small>}</div></div>}
         <div className="tu-medicine-provenance">
           {medicine.ai_last_processed_at && <span><Clock3 size={13}/> AI processed {new Date(medicine.ai_last_processed_at).toLocaleString()}</span>}
           {medicine.ai_confidence != null && medicine.ai_classification_status === 'published' && <span>Model-reported confidence {(Number(medicine.ai_confidence) * 100).toFixed(1)}% · heuristic, not a calibrated probability</span>}

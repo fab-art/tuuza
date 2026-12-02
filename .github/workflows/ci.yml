@@ -4,10 +4,13 @@ on:
   pull_request:
     branches:
       - feat/tuuza-marketplace-foundation
+      - feat/tuuza-ai-first-redesign
   push:
     branches:
       - feat/tuuza-marketplace-foundation
       - feat/tuuza-pharmaceutical-intelligence
+      - feat/tuuza-ai-first-redesign
+      - feat/tuuza-procurement-shopping
 
 jobs:
   verify:
