@@ -5,7 +5,7 @@ import { groupCartBySupplierAndCurrency, validateCartLine } from './lib/procurem
 import { normalizeOtp, validateEmailOtp } from './lib/email-otp'
 import MedicineInformation from './components/MedicineInformation'
 import MedicineReviewWorkspace from './components/MedicineReviewWorkspace'
-import { Search, Store, Package, ClipboardList, Users, ShieldCheck, Megaphone, Plus, LogOut, Building2, CheckCircle2, Clock3, AlertTriangle, RefreshCw, ShoppingCart, Truck, CreditCard, Menu, X } from 'lucide-react'
+import { Search, Store, Package, ClipboardList, Users, ShieldCheck, Megaphone, Plus, LogOut, Building2, CheckCircle2, Clock3, AlertTriangle, RefreshCw, ShoppingCart, Truck, CreditCard, Menu, X, BookOpen } from 'lucide-react'
 
 type Org = { id:string; name:string; organization_type:'pharmacy'|'wholesaler'; verification_status:string }
 type Membership = { id:string; role:string; organizations:Org }
