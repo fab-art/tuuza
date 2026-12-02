@@ -28,8 +28,6 @@ alter table public.medicines
   check (medlineplus_match_status in ('unmatched','matched_exact','needs_review','not_listed'));
 
 comment on column public.medicines.medlineplus_category is
-  'AI-proposed browse category derived from the matched MedlinePlus drug monograph; must retain source provenance and remain distinct from WHO ATC and pharmacist review.';
-comment on column public.medicines.medlineplus_category is
   'AI-generated Tuuza browse category selected from a controlled set of MedlinePlus topic labels, based on the matched MedlinePlus drug monograph; not an official MedlinePlus pharmacological taxonomy.';
 comment on column public.medicines.medlineplus_match_status is
   'Exact generic-name match to the MedlinePlus drug directory; aliases and fuzzy matches require manual review.';
