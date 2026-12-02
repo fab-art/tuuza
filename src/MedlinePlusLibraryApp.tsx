@@ -37,10 +37,18 @@ export default function MedlinePlusLibraryApp(){
  const loadProducts=async()=>{
   if(!supabase)return
   setLoading(true);setError('')
-  const {data,error}=await (supabase as any).rpc('browse_medlineplus_library',{p_search:query.trim()||null,p_letter:letter==='All'?null:letter,p_category:category==='All'?null:category,p_status:status==='All'?null:status,p_limit:100,p_offset:0})
+  const collected:Product[]=[]
+  let offset=0
+  while(offset<5000){
+   const {data,error}=await (supabase as any).rpc('browse_medlineplus_library',{p_search:query.trim()||null,p_letter:letter==='All'?null:letter,p_category:category==='All'?null:category,p_status:status==='All'?null:status,p_limit:200,p_offset:offset})
+   if(error){setLoading(false);setError('The public MedlinePlus data service is not activated yet. Showing the bundled Rwanda product catalogue.');return}
+   const page=(data||[]) as Product[]
+   collected.push(...page)
+   if(page.length<200)break
+   offset+=page.length
+  }
   setLoading(false)
-  if(error){setError('The public MedlinePlus data service is not activated yet. Showing the bundled Rwanda product catalogue.');return}
-  setProducts((data||[]) as Product[]);setSourceReady(true)
+  setProducts(collected);setSourceReady(true)
  }
  useEffect(()=>{const timer=window.setTimeout(()=>{void loadProducts()},180);return()=>window.clearTimeout(timer)},[query,letter,category,status])
  const loadDirectory=async(reset=false)=>{
