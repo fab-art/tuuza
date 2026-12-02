@@ -30,8 +30,8 @@ Tuuza uses an autonomous AI worker to extract and classify medicine information.
 
 - AI receives only evidence extracts registered against the exact catalogue medicine. The first implementation does not crawl the web or treat model memory as evidence.
 - Evidence URLs must use HTTPS and an allowlisted official domain. Evidence text is SHA-256 hashed at capture and rechecked by the worker.
-- Every source has an issuer, title, URL, version/date, jurisdiction, exact product/ingredient match attestation and field scope.
-- Exact medicine identity must reach at least 99.5% confidence with no conflicts. A field must reach at least 98.5% confidence and cite valid evidence scoped to that field.
+- Every source has an issuer, title, URL, version/date, jurisdiction, exact product/ingredient match attestation and field scope. An administrator must verify the source document and exact match before attesting. A SHA-256 digest protects extract integrity but does not authenticate the source or prove relevance.
+- Exact medicine identity must reach at least 99.5% model confidence with no conflicts. A field must reach at least 98.5% model confidence and cite valid evidence scoped to that field with a verbatim supporting quote. Model-reported confidence is a heuristic, not a calibrated probability; thresholds must be calibrated on a pharmacist-labelled benchmark before production.
 - ATC codes may be published only from the WHO ATC/DDD Index and must match the seven-character ATC format.
 - Product-specific clinical fields (mechanism, approved uses, contraindications, warnings, side effects, storage and counselling) require Rwanda FDA-approved product information for the exact product and Rwanda jurisdiction.
 - Non-Rwanda product information cannot autonomously publish clinical claims for the Rwanda catalogue. Ambiguous combination products, identity conflicts, low-confidence fields, missing evidence and unsupported claims are quarantined.
