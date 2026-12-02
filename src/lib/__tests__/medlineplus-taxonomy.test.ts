@@ -18,3 +18,12 @@ describe('MedlinePlus library classification safeguards', () => {
     expect(classificationStatusLabel('unclassified')).toBe('Not yet classified')
   })
 })
+
+import { MEDLINEPLUS_BROWSE_GROUPS, MEDLINEPLUS_CLASSIFICATION_LABELS } from '../medlineplus-taxonomy'
+
+describe('classification card taxonomy', () => {
+  it('provides non-duplicated category labels for the browse cards', () => {
+    expect(MEDLINEPLUS_BROWSE_GROUPS.length).toBeGreaterThanOrEqual(8)
+    expect(new Set(MEDLINEPLUS_CLASSIFICATION_LABELS).size).toBe(MEDLINEPLUS_CLASSIFICATION_LABELS.length)
+  })
+})
