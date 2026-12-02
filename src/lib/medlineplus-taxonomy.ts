@@ -16,8 +16,8 @@ export type MedlinePlusBrowseLabel = typeof MEDLINEPLUS_CLASSIFICATION_LABELS[nu
 export const normalizeMedicineName = (value: string) => value
   .toLowerCase()
   .normalize('NFKD')
-  .replace(/[\\u0300-\\u036f]/g, '')
-  .replace(/\\b(as|equivalent to|usp|bp|ph\.?eur\.?)\\b/g, ' ')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\b(as|equivalent to|usp|bp|ph\.?eur\.?)\b/g, ' ')
   .replace(/[^a-z0-9]+/g, '')
   .trim()
 
