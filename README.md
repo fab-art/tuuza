@@ -60,6 +60,19 @@ For email-confirmation sign-up, configure Supabase Authentication → URL Config
 - Private Supabase Storage bucket for verification files, with organization and platform-review access policies.
 - PostgreSQL Row Level Security on all business tables and restricted database functions for privileged transactions.
 
+## Tuuza Pharmaceutical Intelligence
+
+- Admin-only autonomous medicine classification and source-grounded catalogue enrichment workspace.
+- Evidence registry with official-source allowlisting, field scope, exact-product match attestation and SHA-256 integrity checks.
+- Supabase Edge Function worker with structured AI output, confidence gates, quarantine and retry handling.
+- Atomic publication and before/after audit history.
+- AI cannot change Rwanda registration status, publish unsupported clinical fields, generate dosage regimens or claim pharmacist review.
+- Source discovery and PDF extraction are not yet connected. Evidence extracts must be registered by an administrator before processing.
+- Configure `OPENAI_API_KEY` as a Supabase Edge Function secret before invoking the worker. Do not put it in a `VITE_*` variable.
+- The admin workspace processes up to three jobs per worker invocation. Scheduled unattended queue draining is a later activation step.
+
+See [the architecture and activation checklist](docs/pharmaceutical-intelligence-architecture.md) and [medicine information governance](docs/medicine-information-governance.md).
+
 ## Original pharmacy workspace
 
 When Supabase environment variables are not configured, the original local-first pharmacy workspace remains available. It includes the medicine library, local stock and reorder thresholds, supplier directory, draft requisitions, XLSX/CSV import/export and offline PWA support.
