@@ -62,7 +62,7 @@ For email-confirmation sign-up, configure Supabase Authentication → URL Config
 
 ## Pharmacy stock counter
 
-The pharmacy workspace includes a dedicated stock-count module in the **Stock count** navigation. It uses a separate Dexie/IndexedDB database seeded from the supplied TULIZO PHARMACY STOCK-COUNT product list. Each product supports multiple batch records, expiry dates, quantities, unit cost and selling prices, Excel export, and JSON backup/restore. Stock-count records remain local to the browser and device; they are not synchronized to Supabase or other devices.
+The pharmacy workspace includes a dedicated stock-count module in the **Stock count** navigation. It uses a separate Dexie/IndexedDB database. Staff can import the supplied TULIZO PHARMACY STOCK-COUNT workbook using **Import list**; the importer reads the item code and name and also imports batch, quantity, expiry and price columns when they are populated. Each product supports multiple batch records, expiry dates, quantities, unit cost and selling prices, Excel export, and JSON backup/restore. Stock-count records remain local to the browser and device; they are not synchronized to Supabase or other devices.
 
 ## Original pharmacy workspace
 
