@@ -61,6 +61,6 @@ No patient data is required. Product matching and registration verification are 
 
 ## Pharmacy stock count
 
-The pharmacy workspace includes a dedicated **Stock count** section. It uses a separate IndexedDB database in the current browser, so stock-count records do not overwrite the medicine catalogue or procurement records. Import the TULIZO PHARMACY STOCK-COUNT workbook using **Import list**. The importer reads item codes from column B and product names from column C; it imports batch, quantity, expiry and price data only when the required batch fields are complete. Multiple batches can be recorded for each product. Export the count to Excel and download JSON backups regularly.
+The pharmacy workspace includes a dedicated **Stock count** section. It uses a separate IndexedDB database in the current browser, so stock-count records do not overwrite the medicine catalogue or procurement records. Import the TULIZO PHARMACY STOCK-COUNT workbook using **Import list**. The importer reads item codes from column B and product names from column C; it imports batch, quantity, expiry and price data only when the required batch fields are complete. Incomplete batch rows are reported and skipped instead of silently treating a blank quantity as zero; YYYYMMDD dates are validated before saving. Multiple batches can be recorded for each product. Export the count to Excel and download JSON backups regularly.
 
 **Storage limitation:** stock-count data stays on the current browser and device. It does not synchronize between staff members or devices in this release.
