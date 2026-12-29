@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import * as XLSX from 'xlsx'
 import { Activity, AlertTriangle, Archive, Check, CheckCircle2, ChevronRight, CloudOff, FileSpreadsheet, Package, Plus, Search, ShieldCheck, Upload, X } from 'lucide-react'
 import { db, initialiseCatalog } from './database'
 import { buildExportRows, expiryStatus, parseStockCatalogue, productStock } from './inventory'
@@ -83,7 +82,8 @@ export default function StockCounter() {
     if (!window.confirm('Delete this batch record?')) return
     await db.batches.delete(id); await refresh(); setNotice('Batch deleted.')
   }
-  function exportExcel() {
+  async function exportExcel() {
+    const XLSX = await import('xlsx')
     const workbook = XLSX.utils.book_new()
     const sheet = XLSX.utils.json_to_sheet(buildExportRows(products, batches))
     sheet['!cols'] = [{ wch: 18 }, { wch: 42 }, { wch: 24 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 18 }, { wch: 20 }, { wch: 22 }]
@@ -112,6 +112,7 @@ export default function StockCounter() {
 
   async function importCatalogue(file: File) {
     try {
+      const XLSX = await import('xlsx')
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true })
       const sheet = workbook.Sheets[workbook.SheetNames[0]]
       const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true })
