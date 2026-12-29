@@ -19,7 +19,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "@supabase/supabase-js": "^2.57.0",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "dexie": "^4.0.11"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
@@ -30,4 +31,4 @@
     "vite-plugin-pwa": "^0.21.1",
     "vitest": "^2.1.9"
   }
-}
+}\n
