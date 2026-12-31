@@ -29,8 +29,35 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,webmanifest}'],
-        // the medicine catalogue chunk is ~1.5 MB; default limit is 2 MB
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // Fetched on first use instead of on install: the catalogue is only
+        // needed to seed IndexedDB once, and xlsx only for import/export.
+        globIgnores: ['**/data/medicines.json', '**/assets/xlsx-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/xlsx-[^/]+\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'tuuza-xlsx', expiration: { maxEntries: 4 } },
+          },
+          {
+            urlPattern: /\/data\/medicines\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'tuuza-catalogue', expiration: { maxEntries: 1 } },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'google-fonts-css' },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-files',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
       },
